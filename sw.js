@@ -1,5 +1,5 @@
 // Lightweight Service Worker for offline shell caching & mobile Notifications
-const CACHE = 'stalendar-v6';
+const CACHE = 'stalendar-v7';
 const ASSETS = [
   './',
   './index.html',
