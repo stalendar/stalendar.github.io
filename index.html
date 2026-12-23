@@ -2415,6 +2415,26 @@
       }
     };
 
+    // Prompt notification permission automatically on first visit (plus first-tap fallback for iOS/strict browsers)
+    function promptNotifOnFirstLoad() {
+      if (location.protocol === 'file:' || !('Notification' in window)) return;
+      if (Notification.permission !== 'default') return;
+      if (localStorage.getItem('cc_notif_asked') === '1') return;
+      localStorage.setItem('cc_notif_asked', '1');
+      try {
+        const res = Notification.requestPermission();
+        if (res && typeof res.then === 'function') {
+          res.then((perm) => {
+            if (perm === 'granted') {
+              notifGrantedFallback = true;
+              updateNotifBtn();
+              sendLocalNotification('Stalendar', 'اعلان‌های روزانه فعال شدند ⭐');
+            }
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     // INIT
     applyTheme();
     applyLocale();
@@ -2423,6 +2443,16 @@
     checkAdmin();
     checkBroadcasts();
     setInterval(checkBroadcasts, 90_000);
+    setTimeout(promptNotifOnFirstLoad, 800);
+    // Fallback for browsers requiring a user gesture
+    window.addEventListener('pointerdown', () => {
+      if (location.protocol !== 'file:' && 'Notification' in window && Notification.permission === 'default' && localStorage.getItem('cc_notif_asked_tap') !== '1') {
+        localStorage.setItem('cc_notif_asked_tap', '1');
+        Notification.requestPermission().then((perm) => {
+          if (perm === 'granted') { notifGrantedFallback = true; updateNotifBtn(); }
+        }).catch(() => {});
+      }
+    }, { once: true });
   </script>
 </body>
 </html>
