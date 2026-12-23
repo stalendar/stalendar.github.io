@@ -327,15 +327,15 @@
     .tiles-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
+      gap: 5px;
       touch-action: pan-y;
       user-select: none;
     }
 
     /* Empty crosshatch lace tile */
     .tile-empty {
-      aspect-ratio: 0.78;
-      border-radius: 5px;
+      min-height: 76px;
+      border-radius: 6px;
       border: 1px dashed var(--ivory-dim);
       background-color: var(--empty-bg);
       background-image: var(--crosshatch);
@@ -344,12 +344,12 @@
     /* Cream Parchment Illustrated Day Tile */
     .day-tile {
       position: relative;
-      aspect-ratio: 0.78;
-      border-radius: 5px;
+      min-height: 76px;
+      border-radius: 6px;
       border: 1px solid #d5c7a8;
       background: var(--parchment);
       color: var(--ink);
-      padding: 2px;
+      padding: 3px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -990,9 +990,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
       </button>
       <div class="head-center">
-        <span class="flourish">❧</span>
+        <span class="flourish">★</span>
         <div class="head-title" id="headTitle">—</div>
-        <span class="flourish">☙</span>
+        <span class="flourish">★</span>
       </div>
       <button id="btnSettings" class="head-btn" type="button" aria-label="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -1864,7 +1864,7 @@
         const hasBday = evs.some(e => e.category === 'birthday');
         const hasEv = evs.length > 0;
         const starCount = Math.min(evs.length, 3);
-        const starsHtml = hasEv ? `<span class="tile-stars" aria-label="event">${'✦'.repeat(starCount)}</span>` : '';
+        const starsHtml = hasEv ? `<span class="tile-stars" aria-label="event">${'★'.repeat(starCount)}</span>` : '';
         const sketch = state.sketches[iso];
         const dots = evs.slice(0, 3).map(e => `<span class="t-dot" style="background:${e.color || CATEGORIES[e.category]?.color || '#5a8bbd'}"></span>`).join('');
         html += `<button type="button" class="day-tile ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''} ${isWknd ? 'wknd' : ''}" data-iso="${iso}">
@@ -2461,19 +2461,18 @@
       } catch (_) {}
     }
 
-    // Lightweight scattered twinkling stars
+    // Lightweight scattered twinkling 5-pointed stars
     (function buildStarfield() {
       const sf = document.getElementById('starfield');
       if (!sf) return;
-      const glyphs = ['✦', '·', '✧', '⋆'];
       const frag = document.createDocumentFragment();
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 34; i++) {
         const s = document.createElement('span');
         s.className = 'tw-star';
-        s.textContent = glyphs[i % glyphs.length];
+        s.textContent = '★';
         s.style.left = (Math.random() * 98) + '%';
         s.style.top = (Math.random() * 98) + '%';
-        s.style.fontSize = (i % 3 === 0 ? 9 + Math.random() * 4 : 5 + Math.random() * 4) + 'px';
+        s.style.fontSize = (i % 3 === 0 ? 10 + Math.random() * 4 : 6 + Math.random() * 4) + 'px';
         s.style.setProperty('--dur', (2.6 + Math.random() * 4).toFixed(2) + 's');
         s.style.setProperty('--delay', (-Math.random() * 5).toFixed(2) + 's');
         frag.appendChild(s);
