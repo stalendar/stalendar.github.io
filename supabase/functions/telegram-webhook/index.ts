@@ -166,10 +166,45 @@ async function getAdmin(tgId: number) {
   return data;
 }
 
+function mainMenuMarkup(admin: { role?: string } | null) {
+  const rows: Array<Array<Record<string, unknown>>> = [];
+  if (MINI_APP_URL) {
+    rows.push([{ text: "⭐ باز کردن تقویم Stalendar", web_app: { url: MINI_APP_URL } }]);
+  }
+  rows.push([
+    { text: "📅 امروز", callback_data: "ui:today" },
+    { text: "🗓 پیش‌رو", callback_data: "ui:events" },
+  ]);
+  rows.push([
+    { text: "📩 درخواست رویداد جدید", callback_data: "ui:submit" },
+  ]);
+  if (admin) {
+    rows.push([
+      { text: "➕ ثبت مستقیم", callback_data: "ui:new" },
+      { text: "🎂 ثبت تولد", callback_data: "ui:birthday" },
+    ]);
+    rows.push([
+      { text: "📥 در انتظار تایید", callback_data: "ui:pending" },
+      { text: "📢 اطلاع‌رسانی", callback_data: "ui:broadcast" },
+    ]);
+    if (admin.role === "owner") {
+      rows.push([{ text: "👥 مدیریت ادمین‌ها", callback_data: "ui:admins" }]);
+    }
+  }
+  return { inline_keyboard: rows };
+}
+
+function backHomeMarkup() {
+  return { inline_keyboard: [[{ text: "🏠 منوی اصلی", callback_data: "ui:home" }]] };
+}
+
 function appButtonMarkup() {
   if (!MINI_APP_URL) return undefined;
   return {
-    inline_keyboard: [[{ text: "📅 باز کردن تقویم (Mini App)", web_app: { url: MINI_APP_URL } }]],
+    inline_keyboard: [
+      [{ text: "⭐ باز کردن تقویم Stalendar", web_app: { url: MINI_APP_URL } }],
+      [{ text: "🏠 منوی اصلی", callback_data: "ui:home" }],
+    ],
   };
 }
 
@@ -292,6 +327,127 @@ Deno.serve(async (req) => {
     await tgCall("answerCallbackQuery", { callback_query_id: cqId });
 
     const admin = await getAdmin(userId);
+    const firstNameCq = String(from.first_name || "دوست عزیز");
+
+    // ---------- Rich Inline-Button Main Menu Navigation ----------
+    if (data === "ui:home") {
+      await db.from("bot_sessions").delete().eq("telegram_id", userId);
+      await sendMessage(
+        chatId,
+        `⭐ <b>تقویم جمعی Stalendar</b>\n\n` +
+          `سلام ${escapeHtml(firstNameCq)}، از دکمه‌های زیر استفاده کنید:\n` +
+          `<i>(برای درخواست سریع، می‌توانید هر پیامی از کانال یا گروه را مستقیم فوروارد کنید.)</i>`,
+        { reply_markup: mainMenuMarkup(admin) },
+      );
+      return new Response("ok");
+    }
+
+    if (data === "ui:today") {
+      const t = todayISO();
+      const mmdd = t.slice(5);
+      const { data: rows } = await db.from("events").select("*").eq("event_date", t).eq("status", "approved").order("event_time", { ascending: true, nullsFirst: false });
+      const { data: yearlyRows } = await db.from("events").select("*").eq("is_yearly", true).eq("status", "approved");
+      const existingIds = new Set((rows || []).map((r) => r.id));
+      const allToday = [...(rows || []), ...(yearlyRows || []).filter((r) => String(r.event_date).slice(5) === mmdd && !existingIds.has(r.id))];
+      const body = allToday.length
+        ? `📅 <b>رویدادهای امروز</b>\n${formatDualDate(t)}\n\n` + allToday.map(formatEventLine).join("\n\n")
+        : `📅 امروز (${formatDualDate(t)})\nرویدادی ثبت نشده است.`;
+      await sendMessage(chatId, body, { reply_markup: backHomeMarkup() });
+      return new Response("ok");
+    }
+
+    if (data === "ui:events") {
+      const t = todayISO();
+      const { data: rows } = await db.from("events").select("*").eq("status", "approved").gte("event_date", t).order("event_date", { ascending: true }).order("event_time", { ascending: true, nullsFirst: false }).limit(10);
+      const body = rows && rows.length
+        ? `🗓 <b>رویدادهای پیش‌رو</b>\n\n` + rows.map(formatEventLine).join("\n\n")
+        : "★ رویداد پیش‌رویی ثبت نشده است.";
+      await sendMessage(chatId, body, { reply_markup: backHomeMarkup() });
+      return new Response("ok");
+    }
+
+    if (data === "ui:submit") {
+      await db.from("bot_sessions").upsert({ telegram_id: userId, step: "title", draft: { _pending: true }, updated_at: new Date().toISOString() });
+      await sendMessage(chatId, "📩 <b>درخواست ثبت رویداد جدید</b>\n\nعنوان رویداد را بنویسید:", {
+        reply_markup: { inline_keyboard: [[{ text: "✖️ انصراف", callback_data: "cancel" }]] },
+      });
+      return new Response("ok");
+    }
+
+    if (data === "ui:new" && admin) {
+      await db.from("bot_sessions").upsert({ telegram_id: userId, step: "title", draft: {}, updated_at: new Date().toISOString() });
+      await sendMessage(chatId, "➕ <b>ثبت مستقیم رویداد</b>\n\nعنوان رویداد را بنویسید:", {
+        reply_markup: { inline_keyboard: [[{ text: "✖️ انصراف", callback_data: "cancel" }]] },
+      });
+      return new Response("ok");
+    }
+
+    if (data === "ui:birthday" && admin) {
+      await db.from("bot_sessions").upsert({ telegram_id: userId, step: "bday_name", draft: { category: "birthday", is_yearly: true }, updated_at: new Date().toISOString() });
+      await sendMessage(chatId, "🎂 <b>ثبت تولد سالانه</b>\n\nنام شخص را بنویسید:", {
+        reply_markup: { inline_keyboard: [[{ text: "✖️ انصراف", callback_data: "cancel" }]] },
+      });
+      return new Response("ok");
+    }
+
+    if (data === "ui:broadcast" && admin) {
+      await db.from("bot_sessions").upsert({ telegram_id: userId, step: "bc_text", draft: {}, updated_at: new Date().toISOString() });
+      await sendMessage(chatId, "📢 <b>اطلاع‌رسانی همگانی</b>\n\nمتن پیام دلخواه را بنویسید:", {
+        reply_markup: { inline_keyboard: [[{ text: "✖️ انصراف", callback_data: "cancel" }]] },
+      });
+      return new Response("ok");
+    }
+
+    if (data === "ui:pending" && admin) {
+      const { data: pend } = await db.from("events").select("*").eq("status", "pending").order("created_at", { ascending: true }).limit(10);
+      if (!pend || !pend.length) {
+        await sendMessage(chatId, "✅ درخواست در انتظار تاییدی وجود ندارد.", { reply_markup: backHomeMarkup() });
+        return new Response("ok");
+      }
+      for (const ev of pend) {
+        const byLine = ev.submitted_by_name ? `\n👤 ارسال‌کننده: ${escapeHtml(String(ev.submitted_by_name))}` : "";
+        await sendMessage(chatId, `📩 <b>در انتظار تایید (#${ev.id})</b>\n\n${formatEventLine(ev)}${byLine}`, {
+          reply_markup: {
+            inline_keyboard: [[
+              { text: "✅ تایید و انتشار", callback_data: `approve:${ev.id}` },
+              { text: "❌ رد", callback_data: `reject:${ev.id}` },
+            ]],
+          },
+        });
+      }
+      return new Response("ok");
+    }
+
+    if (data === "ui:admins" && admin && admin.role === "owner") {
+      const { data: list } = await db.from("admins").select("*").order("added_at", { ascending: true });
+      const lines = (list || []).map((a) => `• <code>${a.telegram_id}</code> — ${escapeHtml(a.display_name || a.username || "-")} (${a.role})`);
+      const kb: Array<Array<Record<string, unknown>>> = [[{ text: "➕ افزودن ادمین با آیدی عددی", callback_data: "ui:addadmin" }]];
+      for (const a of list || []) {
+        if (a.role !== "owner") {
+          kb.push([{ text: `🗑 حذف ${a.display_name || a.telegram_id}`, callback_data: `rmadm:${a.telegram_id}` }]);
+        }
+      }
+      kb.push([{ text: "🏠 منوی اصلی", callback_data: "ui:home" }]);
+      await sendMessage(chatId, `👥 <b>مدیریت ادمین‌ها</b>\n\n${lines.join("\n") || "خالی"}`, { reply_markup: { inline_keyboard: kb } });
+      return new Response("ok");
+    }
+
+    if (data === "ui:addadmin" && admin && admin.role === "owner") {
+      await db.from("bot_sessions").upsert({ telegram_id: userId, step: "adm_add", draft: {}, updated_at: new Date().toISOString() });
+      await sendMessage(chatId, "➕ <b>افزودن ادمین جدید</b>\n\nآیدی عددی تلگرام (و اختیاری نام) را بفرستید:\nمثال: <code>123456789 علی</code>", {
+        reply_markup: { inline_keyboard: [[{ text: "✖️ انصراف", callback_data: "cancel" }]] },
+      });
+      return new Response("ok");
+    }
+
+    if (data.startsWith("rmadm:") && admin && admin.role === "owner") {
+      const targetId = Number(data.slice(6));
+      if (targetId && targetId !== userId) {
+        await db.from("admins").delete().eq("telegram_id", targetId);
+        await sendMessage(chatId, `🗑 ادمین <code>${targetId}</code> حذف شد.`, { reply_markup: backHomeMarkup() });
+      }
+      return new Response("ok");
+    }
 
     // Admin approve / reject pending community SKETCH submission
     if ((data.startsWith("sk_approve:") || data.startsWith("sk_reject:")) && admin) {
@@ -552,19 +708,13 @@ Deno.serve(async (req) => {
     }
 
     const admin = await getAdmin(userId);
-    const adminLines = admin
-      ? `\n\n🔐 <b>دستورات ادمین:</b>\n/broadcast — اطلاع‌رسانی همگانی 📢\n/new — ثبت مستقیم رویداد\n/birthday — ثبت تولد سالانه 🎂\n/pending — بررسی درخواست‌های در انتظار تایید\n/delete &lt;id&gt; — حذف رویداد\n/admins — لیست ادمین‌ها`
-      : "";
     await sendMessage(
       chatId,
-      `سلام ${escapeHtml(firstName)} 👋\nبه تقویم جمعی <b>Stalendar</b> ⭐ خوش آمدید.\n\n` +
-        `📌 <b>دستورات عمومی:</b>\n` +
-        `/submit — درخواست ثبت رویداد جدید (یا یک پیام را فوروارد کنید!)\n` +
-        `/today — رویدادها و تولدهای امروز\n` +
-        `/events — رویدادهای پیش‌رو\n` +
-        `/myid — دریافت شناسه تلگرام شما` +
-        adminLines,
-      appButtonMarkup() ? { reply_markup: appButtonMarkup() } : {},
+      `⭐ <b>تقویم جمعی Stalendar</b>\n\n` +
+        `سلام ${escapeHtml(firstName)} 👋\n` +
+        `از دکمه‌های زیر می‌توانید تقویم را باز کنید، رویدادهای امروز و پیش‌رو را ببینید یا رویداد جدید پیشنهاد دهید.\n\n` +
+        `<i>💡 برای ارسال سریع، کافیست هر پیامی از کانال یا گروه را مستقیم به اینجا فوروارد کنید.</i>`,
+      { reply_markup: mainMenuMarkup(admin) },
     );
     return new Response("ok");
   }
@@ -773,6 +923,24 @@ Deno.serve(async (req) => {
   if (sess) {
     const draft = (sess.draft || {}) as Record<string, unknown>;
     const asPending = Boolean(draft._pending) || !admin;
+
+    if (sess.step === "adm_add" && admin && admin.role === "owner") {
+      const parts = text.split(/\s+/);
+      const newId = Number(normalizeDigits(parts[0] || ""));
+      const newName = parts.slice(1).join(" ") || "Admin";
+      if (!newId) {
+        await sendMessage(chatId, "⚠️ آیدی عددی معتبر وارد کنید.\nمثال: <code>123456789 علی</code>");
+        return new Response("ok");
+      }
+      const { error } = await db.from("admins").upsert({ telegram_id: newId, display_name: newName, role: "admin" });
+      await db.from("bot_sessions").delete().eq("telegram_id", userId);
+      await sendMessage(
+        chatId,
+        error ? `❌ ${escapeHtml(error.message)}` : `✅ ادمین <code>${newId}</code> (${escapeHtml(newName)}) اضافه شد.`,
+        { reply_markup: backHomeMarkup() },
+      );
+      return new Response("ok");
+    }
 
     if (sess.step === "bc_text" && admin) {
       draft.bc_text = text.slice(0, 1500);
