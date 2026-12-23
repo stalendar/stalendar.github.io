@@ -50,6 +50,7 @@
       --ink-soft: #4e5942;
       --rose: #b85d6f;
       --nav-bg: rgba(214, 222, 201, 0.96); /* #d6dec9 bottom nav */
+      --star-color: rgba(162, 174, 116, 0.62);
       --font-fa: 'Vazirmatn', system-ui, -apple-system, sans-serif;
       --font-fa-disp: 'Vazirmatn', system-ui, -apple-system, sans-serif;
       --font-en: 'Vazirmatn', system-ui, -apple-system, sans-serif;
@@ -80,6 +81,7 @@
       --ink-soft: #6e5257;
       --rose: #b85d6f;
       --nav-bg: rgba(237, 217, 220, 0.96);
+      --star-color: rgba(196, 136, 148, 0.58);
       --font-fa: 'Vazirmatn', system-ui, -apple-system, sans-serif;
       --font-fa-disp: 'Vazirmatn', system-ui, -apple-system, sans-serif;
       --font-en: 'Vazirmatn', system-ui, -apple-system, sans-serif;
@@ -109,6 +111,7 @@
       --ink-soft: #63594a;
       --rose: #b8566d;
       --nav-bg: rgba(16, 14, 11, 0.96);
+      --star-color: rgba(232, 214, 164, 0.72);
       --lace-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14' viewBox='0 0 36 14'%3E%3Cpath d='M0 2 Q9 13 18 2 Q27 13 36 2' fill='none' stroke='%23dfd3b5' stroke-opacity='0.62' stroke-width='1'/%3E%3Ccircle cx='9' cy='8.5' r='1.3' fill='%23dfd3b5' fill-opacity='0.65'/%3E%3Ccircle cx='27' cy='8.5' r='1.3' fill='%23dfd3b5' fill-opacity='0.65'/%3E%3C/svg%3E");
       --crosshatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath d='M0 8 L8 0 M-2 2 L2 -2 M6 10 L10 6 M0 0 L8 8' stroke='%23dfd3b5' stroke-opacity='0.14' stroke-width='0.7'/%3E%3C/svg%3E");
     }
@@ -130,9 +133,31 @@
         radial-gradient(ellipse at 50% 100%, rgba(214, 190, 138, 0.05), transparent 50%);
     }
 
+    /* Subtle twinkling scattered background stars (pure CSS, zero battery drain) */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .tw-star {
+      position: absolute;
+      color: var(--star-color);
+      line-height: 1;
+      user-select: none;
+      opacity: 0.15;
+      animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.12; transform: scale(0.75); }
+      50%      { opacity: 0.92; transform: scale(1.18); }
+    }
+
     /* Portrait App Shell */
     .app {
       position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 440px;
       min-height: 100dvh;
@@ -957,6 +982,7 @@
   </style>
 </head>
 <body>
+  <div class="starfield" id="starfield" aria-hidden="true"></div>
   <main class="app">
     <!-- HEADER -->
     <header class="top-head">
@@ -2434,6 +2460,26 @@
         }
       } catch (_) {}
     }
+
+    // Lightweight scattered twinkling stars
+    (function buildStarfield() {
+      const sf = document.getElementById('starfield');
+      if (!sf) return;
+      const glyphs = ['✦', '·', '✧', '⋆'];
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 36; i++) {
+        const s = document.createElement('span');
+        s.className = 'tw-star';
+        s.textContent = glyphs[i % glyphs.length];
+        s.style.left = (Math.random() * 98) + '%';
+        s.style.top = (Math.random() * 98) + '%';
+        s.style.fontSize = (i % 3 === 0 ? 9 + Math.random() * 4 : 5 + Math.random() * 4) + 'px';
+        s.style.setProperty('--dur', (2.6 + Math.random() * 4).toFixed(2) + 's');
+        s.style.setProperty('--delay', (-Math.random() * 5).toFixed(2) + 's');
+        frag.appendChild(s);
+      }
+      sf.appendChild(frag);
+    })();
 
     // INIT
     applyTheme();
