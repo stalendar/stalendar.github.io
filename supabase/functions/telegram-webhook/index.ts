@@ -634,6 +634,13 @@ Deno.serve(async (req) => {
       return new Response("ok");
     }
 
+    if (data === "skip_tg" && sess.step === "bday_tg") {
+      draft.description = null;
+      draft.source_link = null;
+      await saveDraftEvent(chatId, userId, admin?.display_name || String(from.first_name || "کاربر"), draft, isPendingFlow || !admin);
+      return new Response("ok");
+    }
+
     if (data === "skip_desc" && sess.step === "description") {
       draft.description = draft.description ?? null;
       await saveDraftEvent(chatId, userId, admin?.display_name || String(from.first_name || "کاربر"), draft, isPendingFlow || !admin);
@@ -981,10 +988,20 @@ Deno.serve(async (req) => {
       draft.event_date = iso;
       draft.category = "birthday";
       draft.is_yearly = true;
-      await db.from("bot_sessions").update({ step: "description", draft, updated_at: new Date().toISOString() }).eq("telegram_id", userId);
-      await sendMessage(chatId, `✅ تاریخ تولد: ${formatDualDate(iso)}\n(هر سال به‌صورت خودکار در تقویم نمایش داده می‌شود)\n\nاگر یادداشتی دارید بنویسید یا رد کنید:`, {
-        reply_markup: { inline_keyboard: [[{ text: "رد کردن (ثبت تولد)", callback_data: "skip_desc" }]] },
+      await db.from("bot_sessions").update({ step: "bday_tg", draft, updated_at: new Date().toISOString() }).eq("telegram_id", userId);
+      await sendMessage(chatId, `✅ تاریخ تولد: ${formatDualDate(iso)}\n(هر سال به‌صورت خودکار نمایش داده می‌شود)\n\nآیدی تلگرام شخص را بفرستید (مثلاً <code>@username</code>) یا رد کنید:`, {
+        reply_markup: { inline_keyboard: [[{ text: "رد کردن (ثبت تولد)", callback_data: "skip_tg" }]] },
       });
+      return new Response("ok");
+    }
+
+    if (sess.step === "bday_tg") {
+      const handle = text.trim().replace(/^@/, "");
+      if (handle && handle !== "-") {
+        draft.description = `@${handle}`;
+        draft.source_link = /^[A-Za-z0-9_]{3,64}$/.test(handle) ? `https://t.me/${handle}` : null;
+      }
+      await saveDraftEvent(chatId, userId, admin?.display_name || firstName, draft, asPending);
       return new Response("ok");
     }
 
