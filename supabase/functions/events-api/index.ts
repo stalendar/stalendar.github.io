@@ -99,19 +99,32 @@ function cleanSourceLink(raw: unknown): string | null {
   return null;
 }
 
+const J_MONTHS_FA = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+function isoToJalaliStr(iso: string): string {
+  try {
+    const [gy, gm, gd] = iso.split("-").map(Number);
+    const dt = new Date(Date.UTC(gy, gm - 1, gd, 12));
+    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", year: "numeric" }).format(dt);
+  } catch {
+    return iso;
+  }
+}
+
 async function notifyAdminsPending(db: ReturnType<typeof createClient>, botToken: string, ev: Record<string, unknown>) {
   if (!botToken) return;
   const { data: admins } = await db.from("admins").select("telegram_id");
   if (!admins || !admins.length) return;
-  const linkLine = ev.source_link ? `\n🔗 <a href="${escapeHtml(String(ev.source_link))}">پیام مرتبط</a>` : "";
+  const isBday = ev.category === "birthday";
+  const linkLine = ev.source_link ? `\n🔗 <a href="${escapeHtml(String(ev.source_link))}">${isBday ? "پروفایل تلگرام" : "پیام مرتبط"}</a>` : "";
   const descLine = ev.description ? `\n📝 ${escapeHtml(String(ev.description))}` : "";
   const byLine = ev.submitted_by_name ? `\n👤 ارسال‌کننده: ${escapeHtml(String(ev.submitted_by_name))}` : "";
+  const jDate = isoToJalaliStr(String(ev.event_date));
   const text =
-    `📩 <b>درخواست رویداد جدید (#${ev.id})</b>\n\n` +
+    `📩 <b>درخواست ${isBday ? "تولد سالانه" : "رویداد"} جدید (#${ev.id})</b>\n\n` +
     `<b>${escapeHtml(String(ev.title))}</b>\n` +
-    `📆 تاریخ: <code>${escapeHtml(String(ev.event_date))}</code>` +
+    `📆 ${jDate} (<code>${escapeHtml(String(ev.event_date))}</code>)` +
     (ev.event_time ? ` — 🕒 ${String(ev.event_time).slice(0, 5)}` : "") +
-    (ev.category === "birthday" ? `\n🎂 تولد (سالانه)` : "") +
+    (ev.is_yearly ? `\n🔁 تکرار سالانه` : "") +
     descLine + linkLine + byLine;
 
   const markup = {
