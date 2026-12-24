@@ -2594,7 +2594,29 @@
       evModal.classList.remove('open');
       if (state.isAdmin) {
         state.cache.clear();
-        toast('رویداد منتشر شد ✅');
+        const savedP = parseISO(payload.event_date);
+        const savedJ = toJalali(savedP.gy, savedP.gm, savedP.gd);
+        // Auto-jump to that month (in current year for yearly birthdays/events) so user immediately sees it!
+        if (state.mode === 'jalali') {
+          const targetJY = payload.is_yearly ? todayJ.jy : savedJ.jy;
+          const targetJD = Math.min(savedJ.jd, jMonthLen(targetJY, savedJ.jm));
+          const targetG = toGregorian(targetJY, savedJ.jm, targetJD);
+          state.jYear = targetJY;
+          state.jMonth = savedJ.jm;
+          state.gYear = targetG.gy;
+          state.gMonth = targetG.gm;
+          state.selectedISO = toISO(targetG.gy, targetG.gm, targetG.gd);
+          toast(`منتشر شد: ${faNum(savedJ.jd)} ${J_MONTHS[savedJ.jm - 1]}${payload.is_yearly ? ' (هر سال)' : ''} ✅`);
+        } else {
+          const targetGY = payload.is_yearly ? now.getFullYear() : savedP.gy;
+          state.gYear = targetGY;
+          state.gMonth = savedP.gm;
+          const targetJ = toJalali(targetGY, savedP.gm, savedP.gd);
+          state.jYear = targetJ.jy;
+          state.jMonth = targetJ.jm;
+          state.selectedISO = toISO(targetGY, savedP.gm, savedP.gd);
+          toast(`Published: ${G_MONTHS[savedP.gm - 1]} ${savedP.gd}${payload.is_yearly ? ' (yearly)' : ''} ✅`);
+        }
         await loadMonth(true);
         if (state.view === 'community') await loadUpcoming(true);
         if (state.view === 'year') await loadYear(true);
