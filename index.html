@@ -1606,9 +1606,9 @@
     }
 
     // Project yearly events accurately in BOTH Jalali (same jMonth/jDay every year) and Gregorian (same gMonth/gDay every year)!
-    function projectYearly(items, fromISO, toISO) {
+    function projectYearly(items, rangeFrom, rangeTo) {
       const out = [];
-      const fp = parseISO(fromISO), tp = parseISO(toISO);
+      const fp = parseISO(rangeFrom), tp = parseISO(rangeTo);
       const jf = toJalali(fp.gy, fp.gm, fp.gd);
       const jt = toJalali(tp.gy, tp.gm, tp.gd);
       for (const yv of items) {
@@ -1620,23 +1620,23 @@
             const jd = Math.min(ej.jd, maxD);
             const g = toGregorian(jy, ej.jm, jd);
             const iso = toISO(g.gy, g.gm, g.gd);
-            if (iso >= fromISO && iso <= toISO) out.push({ ...yv, event_date: iso });
+            if (iso >= rangeFrom && iso <= rangeTo) out.push({ ...yv, event_date: iso });
           }
         } else {
           const mmdd = String(yv.event_date).slice(5);
           for (let gy = fp.gy; gy <= tp.gy; gy++) {
             const iso = `${gy}-${mmdd}`;
-            if (iso >= fromISO && iso <= toISO) out.push({ ...yv, event_date: iso });
+            if (iso >= rangeFrom && iso <= rangeTo) out.push({ ...yv, event_date: iso });
           }
         }
       }
       return out;
     }
 
-    function mergeYearly(rows, yearly, fromISO, toISO) {
+    function mergeYearly(rows, yearly, rangeFrom, rangeTo) {
       const seen = new Set(rows.map(r => `${r.id}:${r.event_date}`));
       const out = rows.slice();
-      for (const p of projectYearly(yearly, fromISO, toISO)) {
+      for (const p of projectYearly(yearly, rangeFrom, rangeTo)) {
         if (!seen.has(`${p.id}:${p.event_date}`)) {
           seen.add(`${p.id}:${p.event_date}`);
           out.push(p);
@@ -1645,30 +1645,30 @@
       return out.sort((a, b) => a.event_date.localeCompare(b.event_date) || String(a.event_time || '99').localeCompare(String(b.event_time || '99')));
     }
 
-    function getPrivateEventsForRange(fromISO, toISO) {
-      const nonYearly = state.privateEvents.filter(pe => !pe.is_yearly && pe.event_date >= fromISO && pe.event_date <= toISO);
+    function getPrivateEventsForRange(rangeFrom, rangeTo) {
+      const nonYearly = state.privateEvents.filter(pe => !pe.is_yearly && pe.event_date >= rangeFrom && pe.event_date <= rangeTo);
       const yearly = state.privateEvents.filter(pe => pe.is_yearly);
-      return [...nonYearly, ...projectYearly(yearly, fromISO, toISO)];
+      return [...nonYearly, ...projectYearly(yearly, rangeFrom, rangeTo)];
     }
 
-    async function fetchRange(fromISO, toISO, force = false) {
-      const key = `${fromISO}:${toISO}`;
+    async function fetchRange(rangeFrom, rangeTo, force = false) {
+      const key = `${rangeFrom}:${rangeTo}`;
       const hit = state.cache.get(key);
       let rows;
       if (!force && hit && Date.now() - hit.ts < CACHE_TTL) {
         rows = hit.rows;
       } else {
-        const url = `${SUPABASE_URL}/rest/v1/events?select=id,title,description,event_date,event_time,category,color,created_by_name,is_yearly,source_link&status=eq.approved&event_date=gte.${fromISO}&event_date=lte.${toISO}&order=event_date.asc,event_time.asc.nullslast`;
+        const url = `${SUPABASE_URL}/rest/v1/events?select=id,title,description,event_date,event_time,category,color,created_by_name,is_yearly,source_link&status=eq.approved&event_date=gte.${rangeFrom}&event_date=lte.${rangeTo}&order=event_date.asc,event_time.asc.nullslast`;
         const [res, yearly] = await Promise.all([
           fetch(url, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }),
           fetchYearly(force),
         ]);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const base = await res.json();
-        rows = mergeYearly(base, yearly, fromISO, toISO);
+        rows = mergeYearly(base, yearly, rangeFrom, rangeTo);
         state.cache.set(key, { ts: Date.now(), rows });
       }
-      const priv = getPrivateEventsForRange(fromISO, toISO);
+      const priv = getPrivateEventsForRange(rangeFrom, rangeTo);
       if (!priv.length) return rows;
       return [...rows, ...priv].sort((a, b) => a.event_date.localeCompare(b.event_date) || String(a.event_time || '99').localeCompare(String(b.event_time || '99')));
     }
