@@ -1576,7 +1576,7 @@
       }
     }
 
-    // Check for admin broadcasts targeted at 'app' or 'both'
+    // In-app toast only for new broadcasts (real OS notifications come exclusively from Web Push in sw.js — prevents duplicates!)
     async function checkBroadcasts() {
       try {
         const url = `${SUPABASE_URL}/rest/v1/broadcasts?select=id,body,created_at&channel=in.(app,both)&order=id.desc&limit=1`;
@@ -1586,10 +1586,14 @@
         if (!rows || !rows.length) return;
         const latest = rows[0];
         const lastSeen = Number(localStorage.getItem('cc_last_bc_id') || '0');
+        if (lastSeen === 0) {
+          // Initialize marker silently on first run so old broadcasts don't replay
+          localStorage.setItem('cc_last_bc_id', String(latest.id));
+          return;
+        }
         if (latest.id > lastSeen) {
           localStorage.setItem('cc_last_bc_id', String(latest.id));
           toast(`📢 ${latest.body}`);
-          sendLocalNotification('اطلاعیه Stalendar', latest.body);
         }
       } catch (_) {}
     }
@@ -2672,7 +2676,6 @@
     loadMonth();
     checkAdmin();
     checkBroadcasts();
-    setInterval(checkBroadcasts, 90_000);
     setTimeout(promptNotifOnFirstLoad, 800);
     // Fallback for browsers requiring a user gesture
     window.addEventListener('pointerdown', () => {
