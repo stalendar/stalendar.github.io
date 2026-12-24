@@ -142,3 +142,13 @@ CREATE TABLE IF NOT EXISTS public.sketch_submissions (
 
 CREATE INDEX IF NOT EXISTS idx_sketch_subs_status ON public.sketch_submissions (status, created_at);
 ALTER TABLE public.sketch_submissions ENABLE ROW LEVEL SECURITY;
+
+-- Real Web Push (VAPID) subscriptions for instant background notifications
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+  endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  telegram_id BIGINT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
