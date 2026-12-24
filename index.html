@@ -1258,6 +1258,7 @@
     const SUPABASE_URL = 'https://cmlgyazujdubucbidpqb.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtbGd5YXp1amR1YnVjYmlkcHFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzUyMzUsImV4cCI6MjExMzYxMTIzNX0.ULALa4HOlDjq2XKI1pyCPk-vzOl6-lFJoSJ5NK-G09A';
     const EVENTS_API_URL = `${SUPABASE_URL}/functions/v1/events-api`;
+    const VAPID_PUBLIC_KEY = 'BIzoyB8ObPPGQRivwKimiOf3894HyNuxxruEyKTyRp60birXTxlkDj3_kzgAIrNCjqqBOFvFuEPWWd8z7nweT0M';
 
     const CATEGORIES = {
       event:    { fa: 'رویداد',  en: 'Event',    color: '#5a8bbd' },
@@ -1484,12 +1485,43 @@
       toast._t = setTimeout(() => el.classList.remove('show'), 2300);
     }
 
-    // PWA Service Worker + Install Prompt
+    // PWA Service Worker + Real Web Push Subscription (instant background notifications!)
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const arr = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i++) arr[i] = rawData.charCodeAt(i);
+      return arr;
+    }
+
+    async function ensurePushSubscribed() {
+      try {
+        if (location.protocol === 'file:' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const reg = state.swReg || await navigator.serviceWorker.ready;
+        state.swReg = reg;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+        }
+        await fetch(`${EVENTS_API_URL}?action=push_subscribe`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(sub.toJSON()),
+        });
+      } catch (_) {}
+    }
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
           state.swReg = reg;
           maybeNotifyToday();
+          ensurePushSubscribed();
         }).catch(() => {});
       });
     }
@@ -2402,8 +2434,9 @@
       if (perm === 'granted') {
         notifGrantedFallback = true;
         updateNotifBtn();
-        toast('نوتیفیکیشن فعال شد ✅');
-        sendLocalNotification('Stalendar', 'اعلان‌های روزانه با موفقیت فعال شدند.');
+        await ensurePushSubscribed();
+        toast('نوتیفیکیشن پس‌زمینه فعال شد ✅');
+        sendLocalNotification('Stalendar', 'اعلان‌های فوری پس‌زمینه فعال شدند.');
       } else {
         updateNotifBtn();
       }
@@ -2583,7 +2616,8 @@
             if (perm === 'granted') {
               notifGrantedFallback = true;
               updateNotifBtn();
-              sendLocalNotification('Stalendar', 'اعلان‌های روزانه فعال شدند ⭐');
+              ensurePushSubscribed();
+              sendLocalNotification('Stalendar', 'اعلان‌های فوری پس‌زمینه فعال شدند ⭐');
             }
           }).catch(() => {});
         }
