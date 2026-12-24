@@ -989,10 +989,76 @@
       padding: 18px 8px;
       font-style: italic;
     }
+
+    /* Lightweight first-load splash overlay */
+    .boot-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      color: var(--ivory);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .boot-loader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-icon {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      animation: bootPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes bootPulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.07); }
+    }
+    .boot-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .boot-step {
+      font-size: 13px;
+      color: var(--ivory-soft);
+      min-height: 20px;
+    }
+    .boot-bar-wrap {
+      width: 190px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-2);
+      border: 1px solid var(--ivory-dim);
+      overflow: hidden;
+    }
+    .boot-bar {
+      height: 100%;
+      width: 15%;
+      border-radius: 999px;
+      background: var(--gold);
+      transition: width 0.35s ease;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
+  <!-- First-load splash / progress overlay -->
+  <div id="bootLoader" class="boot-loader" aria-live="polite">
+    <img class="boot-icon" src="./icon-192.png" alt="Stalendar" width="78" height="78" />
+    <div class="boot-title">Stalendar</div>
+    <div id="bootStep" class="boot-step">در حال آماده‌سازی...</div>
+    <div class="boot-bar-wrap"><div id="bootBar" class="boot-bar"></div></div>
+  </div>
   <div class="starfield" id="starfield" aria-hidden="true"></div>
   <main class="app">
     <!-- HEADER -->
@@ -2680,14 +2746,41 @@
       sf.appendChild(frag);
     })();
 
+    // First-load splash progress controller
+    const bootEl = document.getElementById('bootLoader');
+    const bootStepEl = document.getElementById('bootStep');
+    const bootBarEl = document.getElementById('bootBar');
+    const isFirstBoot = localStorage.getItem('cc_booted_once') !== '1';
+    if (!isFirstBoot && bootEl) {
+      bootEl.classList.add('done');
+    }
+    function setBootStatus(msg, pct) {
+      if (!bootEl || bootEl.classList.contains('done')) return;
+      if (bootStepEl) bootStepEl.textContent = msg;
+      if (bootBarEl) bootBarEl.style.width = pct + '%';
+    }
+    function finishBoot() {
+      if (!bootEl) return;
+      localStorage.setItem('cc_booted_once', '1');
+      if (bootBarEl) bootBarEl.style.width = '100%';
+      if (bootStepEl) bootStepEl.textContent = 'آماده شد ★';
+      setTimeout(() => bootEl.classList.add('done'), 260);
+    }
+    // Safety fallback so slow mobile networks never get stuck on splash
+    if (isFirstBoot) setTimeout(finishBoot, 4500);
+
     // INIT
     applyTheme();
     applyLocale();
     updateAuthUI();
-    loadMonth();
+    setBootStatus('در حال نصب و آماده‌سازی فایل‌ها...', 42);
+    Promise.resolve(loadMonth()).then(() => {
+      setBootStatus('در حال جمع‌آوری رویدادها و تولدها...', 78);
+      setTimeout(finishBoot, 300);
+    }).catch(finishBoot);
     checkAdmin();
     checkBroadcasts();
-    setTimeout(promptNotifOnFirstLoad, 800);
+    setTimeout(promptNotifOnFirstLoad, 1400);
     // Fallback for browsers requiring a user gesture
     window.addEventListener('pointerdown', () => {
       if (location.protocol !== 'file:' && 'Notification' in window && Notification.permission === 'default' && localStorage.getItem('cc_notif_asked_tap') !== '1') {
