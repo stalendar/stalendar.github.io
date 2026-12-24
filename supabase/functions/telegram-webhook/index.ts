@@ -3,12 +3,22 @@
 // guided admin event creation, and Mini App launcher button.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "";
 const MINI_APP_URL = Deno.env.get("MINI_APP_URL") || "";
+const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") || "";
+const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") || "";
+const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@stalendar.github.io";
+
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  } catch (_) {}
+}
 
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
@@ -600,6 +610,7 @@ Deno.serve(async (req) => {
       }
 
       let delivered = 0;
+      let pushDelivered = 0;
       if (channel === "bot" || channel === "both") {
         const { data: users } = await db.from("bot_users").select("telegram_id");
         const list = (users || []).map((u) => Number(u.telegram_id));
@@ -614,13 +625,41 @@ Deno.serve(async (req) => {
         }
       }
 
+      if ((channel === "app" || channel === "both") && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+        const { data: subs } = await db.from("push_subscriptions").select("endpoint, p256dh, auth");
+        const pushPayload = JSON.stringify({
+          title: "اطلاعیه Stalendar ⭐",
+          body: bcText,
+          url: MINI_APP_URL || "https://stalendar.github.io",
+        });
+        const staleEndpoints: string[] = [];
+        for (let i = 0; i < (subs || []).length; i += 20) {
+          const chunk = (subs || []).slice(i, i + 20);
+          await Promise.allSettled(chunk.map(async (s) => {
+            try {
+              await webpush.sendNotification(
+                { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+                pushPayload,
+              );
+              pushDelivered++;
+            } catch (err: unknown) {
+              const code = (err as { statusCode?: number })?.statusCode;
+              if (code === 404 || code === 410) staleEndpoints.push(s.endpoint);
+            }
+          }));
+        }
+        if (staleEndpoints.length) {
+          await db.from("push_subscriptions").delete().in("endpoint", staleEndpoints);
+        }
+      }
+
       const senderName = admin.display_name || String(from.first_name || "Admin");
       await db.from("broadcasts").insert({
         body: bcText,
         channel,
         sent_by_tg_id: userId,
         sent_by_name: senderName,
-        delivered_count: delivered,
+        delivered_count: delivered + pushDelivered,
       });
       await db.from("bot_sessions").delete().eq("telegram_id", userId);
 
@@ -629,7 +668,7 @@ Deno.serve(async (req) => {
         chatId,
         `✅ <b>اطلاع‌رسانی ارسال شد!</b>\n\n• کانال: ${chLabel}` +
           (channel === "bot" || channel === "both" ? `\n• ارسال موفق در بات: <b>${delivered}</b> نفر` : "") +
-          (channel === "app" || channel === "both" ? `\n• نوتیفیکیشن وب‌اپ برای همه کاربران فعال شد.` : ""),
+          (channel === "app" || channel === "both" ? `\n• ارسال پوش آنی وب‌اپ: <b>${pushDelivered}</b> دستگاه` : ""),
       );
       return new Response("ok");
     }
