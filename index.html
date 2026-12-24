@@ -326,7 +326,7 @@
 
     .tiles-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 5px;
       touch-action: pan-y;
       user-select: none;
@@ -334,8 +334,10 @@
 
     /* Empty crosshatch lace tile — unified 3:4 portrait ratio */
     .tile-empty {
+      min-width: 0;
+      width: 100%;
       aspect-ratio: 3 / 4;
-      min-height: 68px;
+      min-height: 64px;
       border-radius: 6px;
       border: 1px dashed var(--ivory-dim);
       background-color: var(--empty-bg);
@@ -345,8 +347,10 @@
     /* Cream Parchment Illustrated Day Tile — unified 3:4 portrait ratio */
     .day-tile {
       position: relative;
+      min-width: 0;
+      width: 100%;
       aspect-ratio: 3 / 4;
-      min-height: 68px;
+      min-height: 64px;
       border-radius: 6px;
       border: 1px solid #d5c7a8;
       background: var(--parchment);
@@ -396,12 +400,13 @@
     }
 
     .tile-stars {
-      font-size: 11px;
+      font-size: 9px;
       line-height: 1;
-      letter-spacing: -1px;
+      letter-spacing: -1.5px;
       color: #c89a2c;
       white-space: nowrap;
       user-select: none;
+      overflow: hidden;
     }
 
     /* Yellow border removed on event days (stars mark them cleanly) */
