@@ -1,5 +1,5 @@
-// Lightweight Service Worker for offline shell caching & mobile Notifications
-const CACHE = 'stalendar-v11';
+// Lightweight Service Worker for offline shell caching & INSTANT background Web Push
+const CACHE = 'stalendar-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,6 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  // Always network-first for Supabase API & Telegram calls
   if (url.origin !== location.origin) return;
   if (e.request.method !== 'GET') return;
 
@@ -40,14 +39,35 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
+// Real Web Push listener: wakes the phone even when the app is completely closed!
+self.addEventListener('push', (e) => {
+  let data = { title: 'اطلاعیه Stalendar ⭐', body: 'پیام جدید در تقویم', url: './' };
+  try {
+    if (e.data) data = { ...data, ...e.data.json() };
+  } catch (_) {
+    if (e.data) data.body = e.data.text();
+  }
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { url: data.url || './' },
+      tag: 'stalendar-push',
+      renotify: true,
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const targetUrl = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
         if ('focus' in client) return client.focus();
       }
-      return self.clients.openWindow('./');
+      return self.clients.openWindow(targetUrl);
     })
   );
 });
