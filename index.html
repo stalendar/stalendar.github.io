@@ -332,19 +332,21 @@
       user-select: none;
     }
 
-    /* Empty crosshatch lace tile */
+    /* Empty crosshatch lace tile — unified 3:4 portrait ratio */
     .tile-empty {
-      min-height: 76px;
+      aspect-ratio: 3 / 4;
+      min-height: 68px;
       border-radius: 6px;
       border: 1px dashed var(--ivory-dim);
       background-color: var(--empty-bg);
       background-image: var(--crosshatch);
     }
 
-    /* Cream Parchment Illustrated Day Tile */
+    /* Cream Parchment Illustrated Day Tile — unified 3:4 portrait ratio */
     .day-tile {
       position: relative;
-      min-height: 76px;
+      aspect-ratio: 3 / 4;
+      min-height: 68px;
       border-radius: 6px;
       border: 1px solid #d5c7a8;
       background: var(--parchment);
@@ -411,9 +413,9 @@
       inset: 2px;
       width: calc(100% - 4px);
       height: calc(100% - 4px);
-      object-fit: cover;
+      object-fit: contain;
       border-radius: 3px;
-      opacity: 0.92;
+      opacity: 0.94;
       pointer-events: none;
       z-index: 1;
     }
@@ -530,15 +532,16 @@
 
     .daily-sketch-box {
       width: 100%;
-      aspect-ratio: 4 / 3;
+      max-width: 240px;
+      aspect-ratio: 3 / 4;
       background: #faf5ea;
       border: 1px dashed rgba(105, 88, 60, 0.35);
-      border-radius: 4px;
+      border-radius: 6px;
       display: grid;
       place-items: center;
       overflow: hidden;
       cursor: pointer;
-      margin-bottom: 10px;
+      margin: 0 auto 10px;
     }
     .daily-sketch-box img {
       width: 100%;
@@ -639,18 +642,21 @@
        VIEW 3: INTERACTIVE LACE SKETCHPAD CANVAS
        ====================================================================== */
     .canvas-wrap {
+      width: 100%;
+      max-width: 300px;
+      aspect-ratio: 3 / 4;
       background: var(--parchment);
       border-radius: 8px;
       border: 1px solid #d5c7a8;
       box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--ivory-dim);
       overflow: hidden;
-      margin-bottom: 10px;
+      margin: 0 auto 10px;
       touch-action: none;
     }
     #sketchCanvas {
       display: block;
       width: 100%;
-      height: 310px;
+      height: 100%;
       cursor: crosshair;
       touch-action: none;
     }
@@ -1045,7 +1051,7 @@
     <section id="viewCanvas" class="hidden">
       <div id="canvasAdminNote" style="text-align:center;font-size:11.5px;color:var(--ivory-soft);margin-bottom:8px;"></div>
       <div class="canvas-wrap">
-        <canvas id="sketchCanvas" width="480" height="390"></canvas>
+        <canvas id="sketchCanvas" width="300" height="400"></canvas>
       </div>
 
       <div id="canvasControlsWrap">
@@ -2177,11 +2183,11 @@
       history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
       resetCanvasBg();
     };
-    // Downscale sketch to tiny ultra-lightweight WebP (typically 4–12 KB!)
+    // Downscale sketch to tiny ultra-lightweight 3:4 WebP matching the day tile ratio (zero cropping!)
     function exportTinySketch() {
       const off = document.createElement('canvas');
-      off.width = 320;
-      off.height = 260;
+      off.width = 240;
+      off.height = 320;
       const octx = off.getContext('2d');
       octx.fillStyle = '#f4ecdc';
       octx.fillRect(0, 0, off.width, off.height);
