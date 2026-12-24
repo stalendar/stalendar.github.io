@@ -1162,24 +1162,11 @@
       <h2>افزودن رویداد / تولد</h2>
       <form id="eventForm">
         <div class="field">
-          <label for="fTitle">عنوان *</label>
-          <input id="fTitle" type="text" required maxlength="140" />
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="fDate">تاریخ (میلادی ISO) *</label>
-            <input id="fDate" type="date" required />
-          </div>
-          <div class="field">
-            <label for="fTime">ساعت</label>
-            <input id="fTime" type="time" />
-          </div>
-        </div>
         <div class="field">
-          <label for="fCat">دسته</label>
+          <label for="fCat">نوع ثبت</label>
           <select id="fCat">
             <option value="event">رویداد</option>
-            <option value="birthday">🎂 تولد (سالانه)</option>
+            <option value="birthday">تولد (تکرار سالانه)</option>
             <option value="meeting">جلسه</option>
             <option value="occasion">مناسبت</option>
             <option value="urgent">فوری</option>
@@ -1187,18 +1174,54 @@
           </select>
         </div>
         <div class="field">
-          <label for="fVis">نوع نمایش رویداد</label>
+          <label for="fVis">نوع نمایش</label>
           <select id="fVis">
             <option value="public">🌐 عمومی (برای همه — نیازمند تایید ادمین)</option>
-            <option value="private">🔒 شخصی (فقط روی گوشی شما، نمایش داده نمی‌شود)</option>
+            <option value="private">🔒 شخصی (فقط روی گوشی شما)</option>
           </select>
         </div>
         <div class="field">
+          <label for="fTitle" id="lblTitle">عنوان *</label>
+          <input id="fTitle" type="text" required maxlength="140" />
+        </div>
+        <!-- Jalali 3-part Date Picker (shown when app is in Jalali mode) -->
+        <div class="field" id="wrapJalaliDate">
+          <label id="lblJDate">تاریخ (شمسی) *</label>
+          <div style="display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;">
+            <select id="fJDay" aria-label="روز"></select>
+            <select id="fJMonth" aria-label="ماه"></select>
+            <select id="fJYear" aria-label="سال"></select>
+          </div>
+        </div>
+        <!-- Gregorian Date Picker (shown when app is in Gregorian mode) -->
+        <div class="field hidden" id="wrapGregDate">
+          <label for="fDate" id="lblGDate">Date (Gregorian) *</label>
+          <input id="fDate" type="date" />
+        </div>
+        <!-- Birthday-only optional Telegram handle -->
+        <div class="field hidden" id="wrapTgId">
+          <label for="fTgId">آیدی تلگرام شخص (اختیاری)</label>
+          <input id="fTgId" type="text" dir="ltr" placeholder="@username" maxlength="64" />
+        </div>
+        <!-- Event-only fields -->
+        <div class="field-row" id="wrapEventExtras">
+          <div class="field">
+            <label for="fTime">ساعت (اختیاری)</label>
+            <input id="fTime" type="time" />
+          </div>
+          <div class="field" style="display:flex;align-items:center;padding-top:20px;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+              <input id="fYearly" type="checkbox" style="width:auto;" />
+              <span>تکرار هر سال</span>
+            </label>
+          </div>
+        </div>
+        <div class="field" id="wrapLink">
           <label for="fLink">لینک پیام مرتبط در کانال/گروه (اختیاری)</label>
           <input id="fLink" type="url" dir="ltr" placeholder="https://t.me/channel/123" />
         </div>
-        <div class="field">
-          <label for="fDesc">توضیحات</label>
+        <div class="field" id="wrapDesc">
+          <label for="fDesc">توضیحات (اختیاری)</label>
           <textarea id="fDesc" maxlength="1000"></textarea>
         </div>
         <div id="submitHint" style="font-size:11px;color:var(--ivory-soft);margin-bottom:6px;text-align:center;">
@@ -1550,37 +1573,50 @@
       return state.yearly;
     }
 
+    // Project yearly events accurately in BOTH Jalali (same jMonth/jDay every year) and Gregorian (same gMonth/gDay every year)!
+    function projectYearly(items, fromISO, toISO) {
+      const out = [];
+      const fp = parseISO(fromISO), tp = parseISO(toISO);
+      const jf = toJalali(fp.gy, fp.gm, fp.gd);
+      const jt = toJalali(tp.gy, tp.gm, tp.gd);
+      for (const yv of items) {
+        if (state.mode === 'jalali') {
+          const ep = parseISO(yv.event_date);
+          const ej = toJalali(ep.gy, ep.gm, ep.gd);
+          for (let jy = jf.jy; jy <= jt.jy; jy++) {
+            const maxD = jMonthLen(jy, ej.jm);
+            const jd = Math.min(ej.jd, maxD);
+            const g = toGregorian(jy, ej.jm, jd);
+            const iso = toISO(g.gy, g.gm, g.gd);
+            if (iso >= fromISO && iso <= toISO) out.push({ ...yv, event_date: iso });
+          }
+        } else {
+          const mmdd = String(yv.event_date).slice(5);
+          for (let gy = fp.gy; gy <= tp.gy; gy++) {
+            const iso = `${gy}-${mmdd}`;
+            if (iso >= fromISO && iso <= toISO) out.push({ ...yv, event_date: iso });
+          }
+        }
+      }
+      return out;
+    }
+
     function mergeYearly(rows, yearly, fromISO, toISO) {
       const seen = new Set(rows.map(r => `${r.id}:${r.event_date}`));
       const out = rows.slice();
-      const yStart = Number(fromISO.slice(0, 4)), yEnd = Number(toISO.slice(0, 4));
-      for (const yv of yearly) {
-        const mmdd = String(yv.event_date).slice(5);
-        for (let y = yStart; y <= yEnd; y++) {
-          const p = `${y}-${mmdd}`;
-          if (p >= fromISO && p <= toISO && !seen.has(`${yv.id}:${p}`)) {
-            out.push({ ...yv, event_date: p });
-          }
+      for (const p of projectYearly(yearly, fromISO, toISO)) {
+        if (!seen.has(`${p.id}:${p.event_date}`)) {
+          seen.add(`${p.id}:${p.event_date}`);
+          out.push(p);
         }
       }
       return out.sort((a, b) => a.event_date.localeCompare(b.event_date) || String(a.event_time || '99').localeCompare(String(b.event_time || '99')));
     }
 
     function getPrivateEventsForRange(fromISO, toISO) {
-      const out = [];
-      const yStart = Number(fromISO.slice(0, 4)), yEnd = Number(toISO.slice(0, 4));
-      for (const pe of state.privateEvents) {
-        if (pe.is_yearly) {
-          const mmdd = String(pe.event_date).slice(5);
-          for (let y = yStart; y <= yEnd; y++) {
-            const p = `${y}-${mmdd}`;
-            if (p >= fromISO && p <= toISO) out.push({ ...pe, event_date: p });
-          }
-        } else if (pe.event_date >= fromISO && pe.event_date <= toISO) {
-          out.push(pe);
-        }
-      }
-      return out;
+      const nonYearly = state.privateEvents.filter(pe => !pe.is_yearly && pe.event_date >= fromISO && pe.event_date <= toISO);
+      const yearly = state.privateEvents.filter(pe => pe.is_yearly);
+      return [...nonYearly, ...projectYearly(yearly, fromISO, toISO)];
     }
 
     async function fetchRange(fromISO, toISO, force = false) {
@@ -1782,10 +1818,20 @@
         state.jMonth += delta;
         if (state.jMonth > 12) { state.jMonth = 1; state.jYear++; }
         if (state.jMonth < 1) { state.jMonth = 12; state.jYear--; }
+        // Keep Gregorian month & selectedISO synced to displayed month midpoint
+        const mid = toGregorian(state.jYear, state.jMonth, 15);
+        state.gYear = mid.gy;
+        state.gMonth = mid.gm;
+        state.selectedISO = toISO(mid.gy, mid.gm, mid.gd);
       } else {
         state.gMonth += delta;
         if (state.gMonth > 12) { state.gMonth = 1; state.gYear++; }
         if (state.gMonth < 1) { state.gMonth = 12; state.gYear--; }
+        // Keep Jalali month & selectedISO synced to displayed month midpoint
+        const midJ = toJalali(state.gYear, state.gMonth, 15);
+        state.jYear = midJ.jy;
+        state.jMonth = midJ.jm;
+        state.selectedISO = toISO(state.gYear, state.gMonth, 15);
       }
       loadMonth();
     }
@@ -2320,13 +2366,15 @@
     document.getElementById('btnToggleCal').onclick = () => {
       state.mode = state.mode === 'jalali' ? 'gregorian' : 'jalali';
       localStorage.setItem('cc_mode', state.mode);
+      // Clear cached range projections because yearly recurrence projects differently per calendar
+      state.cache.clear();
       const p = parseISO(state.selectedISO);
       const j = toJalali(p.gy, p.gm, p.gd);
       state.jYear = j.jy; state.jMonth = j.jm;
       state.gYear = p.gy; state.gMonth = p.gm;
       applyLocale();
-      loadMonth();
-      if (state.view === 'year') loadYear();
+      loadMonth(true);
+      if (state.view === 'year') loadYear(true);
       if (state.view === 'daily') renderDaily();
       if (state.view === 'community') renderCommunity();
       setModal.classList.remove('open');
@@ -2374,30 +2422,111 @@
       toast('اعلان تست ارسال شد');
     };
 
+    // Smart Type-First Modal + Jalali 3-part Date Picker
+    function initJalaliPicker() {
+      const ySel = document.getElementById('fJYear');
+      const mSel = document.getElementById('fJMonth');
+      const dSel = document.getElementById('fJDay');
+      if (!ySel.options.length) {
+        let yh = '';
+        for (let y = 1415; y >= 1310; y--) yh += `<option value="${y}">${faNum(y)}</option>`;
+        ySel.innerHTML = yh;
+        mSel.innerHTML = J_MONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+      }
+      const updateDays = () => {
+        const y = Number(ySel.value) || todayJ.jy;
+        const m = Number(mSel.value) || todayJ.jm;
+        const cur = Number(dSel.value) || 1;
+        const len = jMonthLen(y, m);
+        let dh = '';
+        for (let d = 1; d <= len; d++) dh += `<option value="${d}">${faNum(d)}</option>`;
+        dSel.innerHTML = dh;
+        dSel.value = String(Math.min(cur, len));
+      };
+      ySel.onchange = updateDays;
+      mSel.onchange = updateDays;
+      const p = parseISO(state.selectedISO || todayISO);
+      const j = toJalali(p.gy, p.gm, p.gd);
+      ySel.value = String(j.jy);
+      mSel.value = String(j.jm);
+      updateDays();
+      dSel.value = String(j.jd);
+    }
+
+    function syncEventFormFields() {
+      const isJ = state.mode === 'jalali';
+      const isBday = document.getElementById('fCat').value === 'birthday';
+      const isPriv = document.getElementById('fVis').value === 'private';
+
+      document.getElementById('wrapJalaliDate').classList.toggle('hidden', !isJ);
+      document.getElementById('wrapGregDate').classList.toggle('hidden', isJ);
+      document.getElementById('lblJDate').textContent = isBday ? 'تاریخ تولد (شمسی) *' : 'تاریخ (شمسی) *';
+      document.getElementById('lblGDate').textContent = isBday ? 'Birthday (Gregorian) *' : 'Date (Gregorian) *';
+      document.getElementById('lblTitle').textContent = isBday ? 'نام شخص *' : 'عنوان *';
+      document.getElementById('fTitle').placeholder = isBday ? 'مثلاً: سارا محمدی' : 'مثلاً: شب‌نشینی جمعی';
+
+      document.getElementById('wrapTgId').classList.toggle('hidden', !isBday);
+      document.getElementById('wrapEventExtras').classList.toggle('hidden', isBday);
+      document.getElementById('wrapLink').classList.toggle('hidden', isBday);
+      document.getElementById('fYearly').checked = isBday;
+
+      document.getElementById('submitHint').textContent = isPriv
+        ? '🔒 این مورد فقط روی گوشی شما ذخیره می‌شود و برای بقیه نمایش داده نمی‌شود.'
+        : (state.isAdmin ? 'شما ادمین هستید: بلافاصله روی تقویم همه منتشر می‌شود.' : 'پس از تایید ادمین، روی تقویم همه نمایش داده می‌شود.');
+      document.getElementById('btnSubmitEvent').textContent = isPriv ? 'ذخیره شخصی' : (state.isAdmin ? 'ثبت و انتشار' : 'ارسال درخواست');
+    }
+
+    function openEventModal() {
+      initJalaliPicker();
+      document.getElementById('fDate').value = state.selectedISO;
+      syncEventFormFields();
+      evModal.classList.add('open');
+    }
+
+    document.getElementById('pillAdd').onclick = openEventModal;
+    document.getElementById('btnAdminNew').onclick = openEventModal;
+    document.getElementById('fCat').onchange = syncEventFormFields;
+    document.getElementById('fVis').onchange = syncEventFormFields;
+
     // Admin Event Form
     const evModal = document.getElementById('eventModal');
     document.getElementById('btnCancelEvent').onclick = () => evModal.classList.remove('open');
     evModal.onclick = e => { if (e.target === evModal) evModal.classList.remove('open'); };
-    document.getElementById('fVis').onchange = (e) => {
-      const isPriv = e.target.value === 'private';
-      document.getElementById('submitHint').textContent = isPriv
-        ? '🔒 این رویداد فقط روی گوشی شما ذخیره می‌شود و برای بقیه نمایش داده نمی‌شود.'
-        : (state.isAdmin ? 'شما ادمین هستید: رویداد عمومی بلافاصله منتشر می‌شود.' : 'پس از تایید ادمین، این رویداد روی تقویم همه نمایش داده می‌شود.');
-      document.getElementById('btnSubmitEvent').textContent = isPriv ? 'ذخیره شخصی' : (state.isAdmin ? 'ثبت و انتشار' : 'ارسال درخواست');
-    };
 
     document.getElementById('eventForm').onsubmit = async e => {
       e.preventDefault();
       const vis = document.getElementById('fVis').value;
       const cat = document.getElementById('fCat').value;
+      const isBday = cat === 'birthday';
+      let eventISO;
+      if (state.mode === 'jalali') {
+        const jy = Number(document.getElementById('fJYear').value);
+        const jm = Number(document.getElementById('fJMonth').value);
+        const jd = Number(document.getElementById('fJDay').value);
+        const g = toGregorian(jy, jm, jd);
+        eventISO = toISO(g.gy, g.gm, g.gd);
+      } else {
+        eventISO = document.getElementById('fDate').value;
+      }
+      if (!eventISO || !/^\d{4}-\d{2}-\d{2}$/.test(eventISO)) {
+        toast('تاریخ معتبر انتخاب کنید');
+        return;
+      }
+
+      const rawTitle = document.getElementById('fTitle').value.trim();
+      const title = isBday ? (rawTitle.startsWith('تولد') ? rawTitle : `تولد ${rawTitle}`) : rawTitle;
+      const tgHandle = document.getElementById('fTgId').value.trim().replace(/^@/, '');
+      const desc = document.getElementById('fDesc').value.trim();
       const payload = {
-        title: document.getElementById('fTitle').value.trim(),
-        event_date: document.getElementById('fDate').value,
-        event_time: document.getElementById('fTime').value || null,
+        title,
+        event_date: eventISO,
+        event_time: isBday ? null : (document.getElementById('fTime').value || null),
         category: cat,
-        is_yearly: cat === 'birthday',
-        source_link: document.getElementById('fLink').value.trim() || null,
-        description: document.getElementById('fDesc').value.trim() || null,
+        is_yearly: isBday ? true : document.getElementById('fYearly').checked,
+        source_link: isBday ? (tgHandle ? `https://t.me/${tgHandle}` : null) : (document.getElementById('fLink').value.trim() || null),
+        description: isBday
+          ? ([tgHandle ? `@${tgHandle}` : '', desc].filter(Boolean).join(' — ') || null)
+          : (desc || null),
       };
 
       // Personal event — stored strictly locally on user's device!
