@@ -243,6 +243,33 @@ Deno.serve(async (req) => {
     });
   }
 
+  // ---------- WEB PUSH SUBSCRIPTION (stores browser PushSubscription for instant background alerts) ----------
+  if (req.method === "POST" && action === "push_subscribe") {
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const endpoint = String(body.endpoint ?? "").trim();
+    const keys = (body.keys ?? {}) as Record<string, unknown>;
+    const p256dh = String(keys.p256dh ?? "").trim();
+    const auth = String(keys.auth ?? "").trim();
+    if (!endpoint.startsWith("https://") || !p256dh || !auth) {
+      return json({ error: "Invalid subscription payload" }, 400);
+    }
+    const maybeUser = await resolveUser(req, db, botToken);
+    const { error } = await db.from("push_subscriptions").upsert({
+      endpoint,
+      p256dh,
+      auth,
+      telegram_id: maybeUser?.id ?? null,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return json({ error: error.message }, 500);
+    return json({ ok: true }, 201);
+  }
+
   // ---------- REQUIRE VERIFIED TELEGRAM IDENTITY FOR ALL INTERACTIVE ACTIONS ----------
   const user = await resolveUser(req, db, botToken);
   if (!user) {
