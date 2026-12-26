@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-telegram-init-data, x-session-token",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
 const CAT_COLORS: Record<string, string> = {
@@ -514,6 +514,50 @@ Deno.serve(async (req) => {
 
     if (error) return json({ error: error.message }, 500);
     return json({ event: data }, 201);
+  }
+
+  // ---------- ADMIN: EDIT EXISTING EVENT / BIRTHDAY ----------
+  if (req.method === "PUT") {
+    const id = Number(url.searchParams.get("id") || "0");
+    if (!id) return json({ error: "id query param is required" }, 400);
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Invalid JSON body" }, 400);
+    }
+
+    const title = String(body.title ?? "").trim().slice(0, 140);
+    const eventDate = String(body.event_date ?? "").trim();
+    const rawTime = body.event_time ? String(body.event_time).trim() : null;
+    const category = CAT_COLORS[String(body.category ?? "event")] ? String(body.category) : "event";
+    const description = body.description ? String(body.description).trim().slice(0, 1000) : null;
+    const sourceLink = cleanSourceLink(body.source_link);
+    const isYearly = category === "birthday" ? true : Boolean(body.is_yearly);
+
+    if (!title) return json({ error: "title is required" }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return json({ error: "event_date must be YYYY-MM-DD" }, 400);
+    if (rawTime && !/^\d{2}:\d{2}(:\d{2})?$/.test(rawTime)) return json({ error: "invalid event_time" }, 400);
+
+    const { data, error } = await db
+      .from("events")
+      .update({
+        title,
+        description,
+        event_date: eventDate,
+        event_time: rawTime ? (rawTime.length === 5 ? `${rawTime}:00` : rawTime) : null,
+        category,
+        color: CAT_COLORS[category],
+        is_yearly: isYearly,
+        source_link: sourceLink,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) return json({ error: error.message }, 500);
+    return json({ event: data }, 200);
   }
 
   if (req.method === "DELETE") {
