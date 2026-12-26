@@ -23,12 +23,12 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
 const CATS: Record<string, { label: string; color: string }> = {
-  event:    { label: "🔵 رویداد",   color: "#3b82f6" },
-  meeting:  { label: "🟣 جلسه",     color: "#8b5cf6" },
-  occasion: { label: "🟢 مناسبت",   color: "#10b981" },
-  urgent:   { label: "🔴 فوری",     color: "#ef4444" },
-  notice:   { label: "🟠 اطلاعیه",  color: "#f59e0b" },
-  birthday: { label: "🎂 تولد",     color: "#b5506e" },
+  event:    { label: "🔵 اتفاقات مهم کشور", color: "#3b82f6" },
+  meeting:  { label: "🟣 سوتی های شوسه",    color: "#8b5cf6" },
+  occasion: { label: "🟢 جشن های کشور",     color: "#10b981" },
+  urgent:   { label: "🔴 وای",               color: "#ef4444" },
+  notice:   { label: "🟠 خبر های مهم",       color: "#f59e0b" },
+  birthday: { label: "🎂 تولد کیه ؟",        color: "#b5506e" },
 };
 
 const J_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
@@ -563,9 +563,9 @@ Deno.serve(async (req) => {
       await sendMessage(chatId, "دسته‌بندی رویداد را انتخاب کنید:", {
         reply_markup: {
           inline_keyboard: [
-            [{ text: "🔵 رویداد", callback_data: "cat:event" }, { text: "🟣 جلسه", callback_data: "cat:meeting" }],
-            [{ text: "🟢 مناسبت", callback_data: "cat:occasion" }, { text: "🔴 فوری", callback_data: "cat:urgent" }],
-            [{ text: "🟠 اطلاعیه", callback_data: "cat:notice" }, { text: "🎂 تولد (سالانه)", callback_data: "cat:birthday" }],
+            [{ text: "🔵 اتفاقات مهم کشور", callback_data: "cat:event" }, { text: "🟣 سوتی های شوسه", callback_data: "cat:meeting" }],
+            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 وای", callback_data: "cat:urgent" }],
+            [{ text: "🟠 خبر های مهم", callback_data: "cat:notice" }, { text: "🎂 تولد کیه ؟", callback_data: "cat:birthday" }],
           ],
         },
       });
@@ -1083,9 +1083,9 @@ Deno.serve(async (req) => {
       await sendMessage(chatId, "دسته‌بندی رویداد را انتخاب کنید:", {
         reply_markup: {
           inline_keyboard: [
-            [{ text: "🔵 رویداد", callback_data: "cat:event" }, { text: "🟣 جلسه", callback_data: "cat:meeting" }],
-            [{ text: "🟢 مناسبت", callback_data: "cat:occasion" }, { text: "🔴 فوری", callback_data: "cat:urgent" }],
-            [{ text: "🟠 اطلاعیه", callback_data: "cat:notice" }, { text: "🎂 تولد (سالانه)", callback_data: "cat:birthday" }],
+            [{ text: "🔵 اتفاقات مهم کشور", callback_data: "cat:event" }, { text: "🟣 سوتی های شوسه", callback_data: "cat:meeting" }],
+            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 وای", callback_data: "cat:urgent" }],
+            [{ text: "🟠 خبر های مهم", callback_data: "cat:notice" }, { text: "🎂 تولد کیه ؟", callback_data: "cat:birthday" }],
           ],
         },
       });
