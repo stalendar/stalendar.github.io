@@ -1,7 +1,7 @@
 {
   "name": "Stalendar",
   "short_name": "Stalendar",
-  "description": "تقویم جمعی دوگانه شمسی و میلادی Stalendar",
+  "description": "تقویم کشور | Stalendar",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
