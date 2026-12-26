@@ -1117,7 +1117,7 @@
         <div class="daily-events-list" id="dailyEventsList"></div>
       </div>
 
-      <div class="section-label">حال‌وهوای جمعی امروز (Mood Stitch) ❧</div>
+      <div class="section-label">حال‌وهوای کشور امروز ★</div>
       <div class="mood-cord" id="moodCord"></div>
       <div id="moodSummary" style="text-align:center;font-size:11px;color:var(--ivory-soft);margin-top:-6px;"></div>
     </section>
@@ -1196,7 +1196,7 @@
     </button>
     <button type="button" class="nav-tab" data-view="community">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span>جمع</span>
+      <span>کشور</span>
     </button>
   </nav>
 
@@ -1891,7 +1891,7 @@
       } else if (state.view === 'year') {
         el.textContent = isJ ? `تقویم سال ${faNum(state.jYear)}` : `${state.gYear} Tapestry`;
       } else {
-        el.textContent = isJ ? 'رویدادهای جمع' : 'Community';
+        el.textContent = isJ ? 'رویدادهای کشور' : 'Community';
       }
     }
 
@@ -2176,7 +2176,7 @@
         <span>${isJ ? m.fa : m.en} (${isJ ? faNum(counts[m.id] || 0) : (counts[m.id] || 0)})</span>
       </button>`).join('');
       document.getElementById('moodSummary').textContent = total
-        ? (isJ ? `مجموع آرای جمع: ${faNum(total)} نفر` : `Total community votes: ${total}`)
+        ? (isJ ? `مجموع آرای کشور: ${faNum(total)} نفر` : `Total community votes: ${total}`)
         : (isJ ? 'هنوز کسی برای امروز رأی نداده — اولین نفر باشید!' : 'Be the first to share the mood!');
 
       mc.querySelectorAll('.mood-btn').forEach(b => {
@@ -2209,7 +2209,7 @@
           const c2 = state.moodCounts[state.selectedISO] || { happy: 0, calm: 0, inspired: 0, tired: 0 };
           const t2 = Object.values(c2).reduce((a, b) => a + b, 0);
           document.getElementById('moodSummary').textContent = t2
-            ? (isJ ? `مجموع آرای جمع: ${faNum(t2)} نفر` : `Total community votes: ${t2}`)
+            ? (isJ ? `مجموع آرای کشور: ${faNum(t2)} نفر` : `Total community votes: ${t2}`)
             : (isJ ? 'هنوز کسی برای امروز رأی نداده — اولین نفر باشید!' : 'Be the first to share the mood!');
           mc.querySelectorAll('.mood-btn').forEach(btn => {
             const m = MOODS.find(x => x.id === btn.dataset.m);
@@ -2234,7 +2234,7 @@
       const noteEl = document.getElementById('canvasAdminNote');
       const ctrlWrap = document.getElementById('canvasControlsWrap');
       ctrlWrap.classList.remove('hidden');
-      noteEl.textContent = 'نقاشی شما به‌صورت فایل خیلی سبک به ادمین ارسال می‌شود و پس از تایید روی تقویم همه نمایش داده خواهد شد.';
+      noteEl.textContent = 'نقاشی شما به‌صورت فایل خیلی سبک به ادمین ارسال می‌شود و پس از تایید روی تقویم کشور نمایش داده خواهد شد.';
       resetCanvasBg();
       history = [];
       const saved = state.sketches[state.selectedISO];
@@ -2877,7 +2877,7 @@
     updateAuthUI();
     setBootStatus('در حال نصب و آماده‌سازی فایل‌ها...', 42);
     Promise.resolve(loadMonth()).then(() => {
-      setBootStatus('در حال جمع‌آوری رویدادها و تولدها...', 78);
+      setBootStatus('در حال جمع‌آوری رویدادهای کشور...', 78);
       setTimeout(finishBoot, 300);
     }).catch(finishBoot);
     checkAdmin();
