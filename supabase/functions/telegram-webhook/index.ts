@@ -344,7 +344,7 @@ Deno.serve(async (req) => {
       await db.from("bot_sessions").delete().eq("telegram_id", userId);
       await sendMessage(
         chatId,
-        `⭐ <b>تقویم جمعی Stalendar</b>\n\n` +
+        `⭐ <b>تقویم کشور (Stalendar)</b>\n\n` +
           `سلام ${escapeHtml(firstNameCq)}، از دکمه‌های زیر استفاده کنید:\n` +
           `<i>(برای درخواست سریع، می‌توانید هر پیامی از کانال یا گروه را مستقیم فوروارد کنید.)</i>`,
         { reply_markup: mainMenuMarkup(admin) },
@@ -614,7 +614,7 @@ Deno.serve(async (req) => {
       if (channel === "bot" || channel === "both") {
         const { data: users } = await db.from("bot_users").select("telegram_id");
         const list = (users || []).map((u) => Number(u.telegram_id));
-        const formatted = `📢 <b>اطلاعیه Stalendar</b>\n\n${escapeHtml(bcText)}`;
+        const formatted = `📢 <b>اطلاعیه کشور</b>\n\n${escapeHtml(bcText)}`;
         const markup = appButtonMarkup() ? { reply_markup: appButtonMarkup() } : {};
         for (let i = 0; i < list.length; i += 20) {
           const chunk = list.slice(i, i + 20);
