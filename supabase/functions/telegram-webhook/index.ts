@@ -26,7 +26,7 @@ const CATS: Record<string, { label: string; color: string }> = {
   event:    { label: "🔵 اتفاقات مهم کشور", color: "#3b82f6" },
   meeting:  { label: "🟣 سوتی های شوسه",    color: "#8b5cf6" },
   occasion: { label: "🟢 جشن های کشور",     color: "#10b981" },
-  urgent:   { label: "🔴 وای",               color: "#ef4444" },
+  urgent:   { label: "🔴 ببین تا پاک نشده", color: "#ef4444" },
   notice:   { label: "🟠 خبر های مهم",       color: "#f59e0b" },
   birthday: { label: "🎂 تولد کیه ؟",        color: "#b5506e" },
 };
@@ -564,7 +564,7 @@ Deno.serve(async (req) => {
         reply_markup: {
           inline_keyboard: [
             [{ text: "🔵 اتفاقات مهم کشور", callback_data: "cat:event" }, { text: "🟣 سوتی های شوسه", callback_data: "cat:meeting" }],
-            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 وای", callback_data: "cat:urgent" }],
+            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 ببین تا پاک نشده", callback_data: "cat:urgent" }],
             [{ text: "🟠 خبر های مهم", callback_data: "cat:notice" }, { text: "🎂 تولد کیه ؟", callback_data: "cat:birthday" }],
           ],
         },
@@ -1084,7 +1084,7 @@ Deno.serve(async (req) => {
         reply_markup: {
           inline_keyboard: [
             [{ text: "🔵 اتفاقات مهم کشور", callback_data: "cat:event" }, { text: "🟣 سوتی های شوسه", callback_data: "cat:meeting" }],
-            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 وای", callback_data: "cat:urgent" }],
+            [{ text: "🟢 جشن های کشور", callback_data: "cat:occasion" }, { text: "🔴 ببین تا پاک نشده", callback_data: "cat:urgent" }],
             [{ text: "🟠 خبر های مهم", callback_data: "cat:notice" }, { text: "🎂 تولد کیه ؟", callback_data: "cat:birthday" }],
           ],
         },
