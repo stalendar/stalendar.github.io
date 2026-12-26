@@ -1110,6 +1110,10 @@
           <div class="sketch-placeholder" id="sketchPlaceholder">برای کشیدن طرح این روز لمس کنید ✎</div>
           <img id="dailySketchImg" class="hidden" alt="" />
         </div>
+        <div id="adminSketchActions" class="hidden" style="display:flex;justify-content:center;gap:8px;margin-bottom:8px;">
+          <button type="button" class="btn-outline" id="btnEditSketch" style="font-size:11.5px;padding:4px 12px;">✏️ ویرایش نقاشی</button>
+          <button type="button" class="btn-outline" id="btnDeleteSketch" style="font-size:11.5px;padding:4px 12px;color:var(--rose);border-color:var(--rose);">🗑 حذف نقاشی</button>
+        </div>
         <div class="daily-events-list" id="dailyEventsList"></div>
       </div>
 
@@ -1242,12 +1246,12 @@
         <div class="field">
           <label for="fCat">نوع ثبت</label>
           <select id="fCat">
-            <option value="event">رویداد</option>
-            <option value="birthday">تولد (تکرار سالانه)</option>
-            <option value="meeting">جلسه</option>
-            <option value="occasion">مناسبت</option>
-            <option value="urgent">فوری</option>
-            <option value="notice">اطلاعیه</option>
+            <option value="event">اتفاقات مهم کشور</option>
+            <option value="birthday">تولد کیه ؟</option>
+            <option value="meeting">سوتی های شوسه</option>
+            <option value="occasion">جشن های کشور</option>
+            <option value="urgent">وای</option>
+            <option value="notice">خبر های مهم</option>
           </select>
         </div>
         <div class="field">
@@ -1338,19 +1342,19 @@
     const VAPID_PUBLIC_KEY = 'BIzoyB8ObPPGQRivwKimiOf3894HyNuxxruEyKTyRp60birXTxlkDj3_kzgAIrNCjqqBOFvFuEPWWd8z7nweT0M';
 
     const CATEGORIES = {
-      event:    { fa: 'رویداد',  en: 'Event',    color: '#5a8bbd' },
-      birthday: { fa: '🎂 تولد', en: 'Birthday', color: '#c46881' },
-      meeting:  { fa: 'جلسه',    en: 'Meeting',  color: '#8f72b5' },
-      occasion: { fa: 'مناسبت',  en: 'Occasion', color: '#539e7e' },
-      urgent:   { fa: 'فوری',    en: 'Urgent',   color: '#c95c52' },
-      notice:   { fa: 'اطلاعیه', en: 'Notice',   color: '#cf9b48' },
+      event:    { fa: 'اتفاقات مهم کشور', en: 'Major Events', color: '#5a8bbd' },
+      birthday: { fa: 'تولد کیه ؟',        en: 'Birthday',     color: '#c46881' },
+      meeting:  { fa: 'سوتی های شوسه',     en: 'Shoseh Fails', color: '#8f72b5' },
+      occasion: { fa: 'جشن های کشور',      en: 'Celebrations', color: '#539e7e' },
+      urgent:   { fa: 'وای',               en: 'Whoa!',        color: '#c95c52' },
+      notice:   { fa: 'خبر های مهم',       en: 'Big News',     color: '#cf9b48' },
     };
 
     const MOODS = [
-      { id: 'happy',    fa: 'شاد',         en: 'Happy',    ico: '😊' },
-      { id: 'calm',     fa: 'آرام',        en: 'Calm',     ico: '😌' },
-      { id: 'inspired', fa: 'الهام‌گرفته', en: 'Inspired', ico: '🤩' },
-      { id: 'tired',    fa: 'خسته',        en: 'Tired',    ico: '😔' },
+      { id: 'happy',    fa: 'خوشحالم',         en: 'Happy',    ico: '🤣' },
+      { id: 'calm',     fa: 'غمم گینه',        en: 'Sad',      ico: '😭' },
+      { id: 'inspired', fa: 'بهتر ازین نمیشه', en: 'Amazing',  ico: '🍓' },
+      { id: 'tired',    fa: 'خاکبرسر شدم',     en: 'Wrecked',  ico: '👾' },
     ];
 
     const J_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
@@ -2079,6 +2083,33 @@
 
       document.getElementById('dailySketchBox').onclick = () => switchView('canvas');
 
+      // Admin Edit / Delete controls for official day sketch
+      const skAct = document.getElementById('adminSketchActions');
+      if (skAct) {
+        if (state.isAdmin && sketch) {
+          skAct.classList.remove('hidden');
+          document.getElementById('btnEditSketch').onclick = () => switchView('canvas');
+          document.getElementById('btnDeleteSketch').onclick = async () => {
+            if (!confirm('نقاشی رسمی این روز حذف شود؟')) return;
+            try {
+              const res = await fetch(`${EVENTS_API_URL}?action=sketch&date=${encodeURIComponent(state.selectedISO)}`, {
+                method: 'DELETE',
+                headers: authHeaders(),
+              });
+              if (!res.ok) throw new Error();
+              delete state.sketches[state.selectedISO];
+              toast('نقاشی روز حذف شد');
+              renderDaily();
+              renderMonth();
+            } catch (_) {
+              toast('خطا در حذف نقاشی');
+            }
+          };
+        } else {
+          skAct.classList.add('hidden');
+        }
+      }
+
       const evs = state.events.filter(e => e.event_date === state.selectedISO);
       const list = document.getElementById('dailyEventsList');
       if (!evs.length) {
@@ -2088,11 +2119,16 @@
           const c = ev.color || CATEGORIES[ev.category]?.color || '#5a8bbd';
           const lnk = ev.source_link ? ` · <a href="${esc(ev.source_link)}" target="_blank" rel="noopener" style="color:var(--ink);font-weight:700;text-decoration:underline;">🔗 پیام مرتبط</a>` : '';
           const privTag = ev.is_private ? '🔒 ' : '';
-          const delPriv = ev.is_private ? ` · <button type="button" class="del-link" data-del-priv="${esc(ev.id)}">حذف</button>` : '';
+          let actionsHtml = '';
+          if (ev.is_private) {
+            actionsHtml = ` · <button type="button" class="del-link" data-del-priv="${esc(ev.id)}">حذف</button>`;
+          } else if (state.isAdmin) {
+            actionsHtml = ` · <button type="button" class="del-link" style="color:var(--ink);" data-edit-ev="${ev.id}">ویرایش</button> · <button type="button" class="del-link" data-del-ev="${ev.id}">حذف</button>`;
+          }
           return `<div class="d-ev" style="border-inline-start-color:${esc(c)}">
             <div>
               <div class="d-ev-title">${privTag}${esc(ev.title)}</div>
-              <div class="d-ev-meta">${ev.event_time ? ev.event_time.slice(0, 5) + ' · ' : ''}${esc(ev.description || (ev.is_private ? 'شخصی (فقط برای شما)' : CATEGORIES[ev.category]?.fa || ''))}${lnk}${delPriv}</div>
+              <div class="d-ev-meta">${ev.event_time ? ev.event_time.slice(0, 5) + ' · ' : ''}${esc(ev.description || (ev.is_private ? 'شخصی (فقط برای شما)' : CATEGORIES[ev.category]?.fa || ''))}${lnk}${actionsHtml}</div>
             </div>
           </div>`;
         }).join('');
@@ -2103,6 +2139,29 @@
             localStorage.setItem('cc_private_events', JSON.stringify(state.privateEvents));
             loadMonth(true);
             toast('رویداد شخصی حذف شد');
+          };
+        });
+        list.querySelectorAll('[data-edit-ev]').forEach(btn => {
+          btn.onclick = () => {
+            const ev = evs.find(x => String(x.id) === btn.dataset.editEv);
+            if (ev) openEditEventModal(ev);
+          };
+        });
+        list.querySelectorAll('[data-del-ev]').forEach(btn => {
+          btn.onclick = async () => {
+            if (!confirm('این رویداد حذف شود؟')) return;
+            const res = await fetch(`${EVENTS_API_URL}?id=${encodeURIComponent(btn.dataset.delEv)}`, {
+              method: 'DELETE',
+              headers: authHeaders(),
+            });
+            if (res.ok) {
+              state.cache.clear();
+              toast('حذف شد');
+              await loadMonth(true);
+              if (state.view === 'year') await loadYear(true);
+            } else {
+              toast('خطا در حذف');
+            }
           };
         });
       }
@@ -2398,10 +2457,16 @@
             <span>${ev.event_time ? ev.event_time.slice(0, 5) + ' · ' : ''}${ev.is_private ? 'شخصی' : esc(ev.created_by_name || '')}${ev.source_link ? ` · <a href="${esc(ev.source_link)}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;">🔗 پیام مرتبط</a>` : ''}</span>
             ${ev.is_private
               ? `<button type="button" class="del-link" data-del-priv="${esc(ev.id)}">${isJ ? 'حذف' : 'Delete'}</button>`
-              : (state.isAdmin ? `<button type="button" class="del-link" data-del="${ev.id}">${isJ ? 'حذف' : 'Delete'}</button>` : '')}
+              : (state.isAdmin ? `<span style="display:inline-flex;gap:10px;"><button type="button" class="del-link" style="color:var(--ivory);" data-edit="${ev.id}">${isJ ? 'ویرایش' : 'Edit'}</button><button type="button" class="del-link" data-del="${ev.id}">${isJ ? 'حذف' : 'Delete'}</button></span>` : '')}
           </div>
         </article>`;
       }).join('');
+      list.querySelectorAll('[data-edit]').forEach(b => {
+        b.onclick = () => {
+          const ev = rows.find(x => String(x.id) === b.dataset.edit);
+          if (ev) openEditEventModal(ev);
+        };
+      });
       list.querySelectorAll('[data-del-priv]').forEach(b => {
         b.onclick = () => {
           if (!confirm(isJ ? 'این رویداد شخصی حذف شود؟' : 'Delete private event?')) return;
@@ -2590,10 +2655,42 @@
       document.getElementById('btnSubmitEvent').textContent = isPriv ? 'ذخیره شخصی' : (state.isAdmin ? 'ثبت و انتشار' : 'ارسال درخواست');
     }
 
+    let editingEventId = null;
+
     function openEventModal() {
+      editingEventId = null;
+      document.getElementById('eventForm').reset();
+      document.getElementById('fVis').disabled = false;
+      document.getElementById('fVis').value = 'public';
       initJalaliPicker();
       document.getElementById('fDate').value = state.selectedISO;
       syncEventFormFields();
+      evModal.classList.add('open');
+    }
+
+    function openEditEventModal(ev) {
+      editingEventId = ev.id;
+      document.getElementById('fCat').value = ev.category || 'event';
+      document.getElementById('fVis').value = 'public';
+      document.getElementById('fVis').disabled = true;
+      const isBday = ev.category === 'birthday';
+      document.getElementById('fTitle').value = isBday ? String(ev.title || '').replace(/^تولد\s+/, '') : (ev.title || '');
+      document.getElementById('fTime').value = ev.event_time ? String(ev.event_time).slice(0, 5) : '';
+      document.getElementById('fYearly').checked = Boolean(ev.is_yearly);
+      document.getElementById('fLink').value = isBday ? '' : (ev.source_link || '');
+      document.getElementById('fTgId').value = isBday && ev.source_link ? String(ev.source_link).replace(/^https?:\/\/t\.me\//i, '@') : '';
+      document.getElementById('fDesc').value = ev.description || '';
+      const p = parseISO(ev.event_date);
+      const j = toJalali(p.gy, p.gm, p.gd);
+      initJalaliPicker();
+      document.getElementById('fJYear').value = String(j.jy);
+      document.getElementById('fJMonth').value = String(j.jm);
+      document.getElementById('fJMonth').dispatchEvent(new Event('change'));
+      document.getElementById('fJDay').value = String(j.jd);
+      document.getElementById('fDate').value = ev.event_date;
+      syncEventFormFields();
+      document.getElementById('btnSubmitEvent').textContent = 'ذخیره تغییرات';
+      document.getElementById('submitHint').textContent = `در حال ویرایش رویداد #${ev.id}`;
       evModal.classList.add('open');
     }
 
@@ -2663,14 +2760,19 @@
       }
 
       if (!requireLogin()) return;
-      const endpoint = state.isAdmin ? EVENTS_API_URL : `${EVENTS_API_URL}?action=submit`;
+      const isEdit = Boolean(editingEventId);
+      const endpoint = isEdit
+        ? `${EVENTS_API_URL}?id=${encodeURIComponent(editingEventId)}`
+        : (state.isAdmin ? EVENTS_API_URL : `${EVENTS_API_URL}?action=submit`);
       const res = await fetch(endpoint, {
-        method: 'POST',
+        method: isEdit ? 'PUT' : 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload),
       });
       if (res.status === 401) { evModal.classList.remove('open'); requireLogin(); return; }
       if (!res.ok) { toast('خطا در ارسال'); return; }
+      editingEventId = null;
+      document.getElementById('fVis').disabled = false;
       document.getElementById('eventForm').reset();
       evModal.classList.remove('open');
       if (state.isAdmin) {
@@ -2687,7 +2789,7 @@
           state.gYear = targetG.gy;
           state.gMonth = targetG.gm;
           state.selectedISO = toISO(targetG.gy, targetG.gm, targetG.gd);
-          toast(`منتشر شد: ${faNum(savedJ.jd)} ${J_MONTHS[savedJ.jm - 1]}${payload.is_yearly ? ' (هر سال)' : ''} ✅`);
+          toast(`${isEdit ? 'ویرایش شد' : 'منتشر شد'}: ${faNum(savedJ.jd)} ${J_MONTHS[savedJ.jm - 1]}${payload.is_yearly ? ' (هر سال)' : ''} ✅`);
         } else {
           const targetGY = payload.is_yearly ? now.getFullYear() : savedP.gy;
           state.gYear = targetGY;
