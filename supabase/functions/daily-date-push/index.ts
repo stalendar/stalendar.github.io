@@ -67,7 +67,35 @@ Deno.serve(async (req) => {
   const { data: subs, error } = await db.from("push_subscriptions").select("endpoint, p256dh, auth");
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
 
-  const { title, body } = getTehranDateNotif();
+  const { title, body: gBody } = getTehranDateNotif();
+  const tehranISO = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
+  const { data: todayRows } = await db
+    .from("events")
+    .select("title, event_date, is_yearly")
+    .eq("status", "approved")
+    .or(`event_date.eq.${tehranISO},is_yearly.eq.true`);
+  const jTodayParts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran", month: "numeric", day: "numeric",
+  }).formatToParts(new Date());
+  const jtM = jTodayParts.find((p) => p.type === "month")?.value;
+  const jtD = jTodayParts.find((p) => p.type === "day")?.value;
+  const seenTitles = new Set<string>();
+  const evLines: string[] = [];
+  for (const r of todayRows || []) {
+    let matches = r.event_date === tehranISO;
+    if (!matches && r.is_yearly) {
+      const [gy, gm, gd] = String(r.event_date).split("-").map(Number);
+      const rp = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+        timeZone: "UTC", month: "numeric", day: "numeric",
+      }).formatToParts(new Date(Date.UTC(gy, gm - 1, gd, 12)));
+      matches = rp.find((p) => p.type === "month")?.value === jtM && rp.find((p) => p.type === "day")?.value === jtD;
+    }
+    if (matches && !seenTitles.has(r.title)) {
+      seenTitles.add(r.title);
+      evLines.push(`★ ${r.title}`);
+    }
+  }
+  const body = evLines.length ? `${gBody}\n${evLines.slice(0, 3).join("\n")}` : gBody;
   const payload = JSON.stringify({
     title,
     body,
