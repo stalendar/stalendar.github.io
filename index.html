@@ -1332,6 +1332,8 @@
       </div>
       <div class="modal-actions" style="flex-direction:column;">
         <button id="btnStartBotLogin" class="btn-gold" style="width:100%;" type="button">ورود از طریق ربات @Stalendar_bot</button>
+        <a id="loginDirectLink" class="btn-gold hidden" href="#" target="_blank" rel="noopener" style="width:100%;text-align:center;text-decoration:none;display:block;">باز کردن @Stalendar_bot در تلگرام ↗</a>
+        <a id="loginAppLink" class="btn-outline hidden" href="#" style="width:100%;text-align:center;text-decoration:none;display:block;">باز کردن مستقیم با اپ تلگرام (tg://)</a>
         <button id="btnCancelLogin" class="btn-outline" style="width:100%;" type="button">بعداً</button>
       </div>
     </div>
@@ -1518,18 +1520,37 @@
     async function startBotLogin() {
       const btn = document.getElementById('btnStartBotLogin');
       const waitEl = document.getElementById('loginWaiting');
+      const directA = document.getElementById('loginDirectLink');
+      const appA = document.getElementById('loginAppLink');
       btn.disabled = true;
+      btn.textContent = 'در حال ساخت لینک ورود...';
       try {
         const res = await fetch(`${EVENTS_API_URL}?action=auth_start`, { method: 'POST' });
         if (!res.ok) throw new Error();
         const { token, botUrl } = await res.json();
-        window.open(botUrl, '_blank');
+        const tgDeep = `tg://resolve?domain=Stalendar_bot&start=login_${token}`;
+        directA.href = botUrl;
+        appA.href = tgDeep;
+        btn.classList.add('hidden');
+        directA.classList.remove('hidden');
+        appA.classList.remove('hidden');
         waitEl.classList.remove('hidden');
+        // Best-effort auto-open (direct <a> link above always works even if mobile blocks popup)
+        try {
+          if (tg && typeof tg.openTelegramLink === 'function') tg.openTelegramLink(botUrl);
+          else window.open(botUrl, '_blank', 'noopener');
+        } catch (_) {}
         clearInterval(loginPollTimer);
         let tries = 0;
         loginPollTimer = setInterval(async () => {
           tries++;
-          if (tries > 60) { clearInterval(loginPollTimer); btn.disabled = false; return; }
+          if (tries > 90) {
+            clearInterval(loginPollTimer);
+            btn.classList.remove('hidden');
+            btn.disabled = false;
+            btn.textContent = 'ورود از طریق ربات @Stalendar_bot';
+            return;
+          }
           try {
             const cRes = await fetch(`${EVENTS_API_URL}?action=auth_check&token=${encodeURIComponent(token)}`);
             const data = await cRes.json();
@@ -1542,7 +1563,11 @@
               saveMap('cc_user', data.user);
               document.getElementById('loginModal').classList.remove('open');
               waitEl.classList.add('hidden');
+              directA.classList.add('hidden');
+              appA.classList.add('hidden');
+              btn.classList.remove('hidden');
               btn.disabled = false;
+              btn.textContent = 'ورود از طریق ربات @Stalendar_bot';
               updateAuthUI();
               toast(`خوش آمدید، ${data.user.first_name} ✅`);
             }
@@ -1550,6 +1575,7 @@
         }, 2000);
       } catch (_) {
         btn.disabled = false;
+        btn.textContent = 'ورود از طریق ربات @Stalendar_bot';
         toast('خطا در شروع ورود با تلگرام');
       }
     }
@@ -2508,7 +2534,12 @@
       clearInterval(loginPollTimer);
       document.getElementById('loginModal').classList.remove('open');
       document.getElementById('loginWaiting').classList.add('hidden');
-      document.getElementById('btnStartBotLogin').disabled = false;
+      document.getElementById('loginDirectLink').classList.add('hidden');
+      document.getElementById('loginAppLink').classList.add('hidden');
+      const b = document.getElementById('btnStartBotLogin');
+      b.classList.remove('hidden');
+      b.disabled = false;
+      b.textContent = 'ورود از طریق ربات @Stalendar_bot';
     };
 
     document.getElementById('btnAuthAction').onclick = () => {
