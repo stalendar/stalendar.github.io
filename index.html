@@ -990,7 +990,7 @@
       font-style: italic;
     }
 
-    /* Lightweight first-load splash overlay */
+    /* Lightweight first-load splash overlay — pure-CSS failsafe ensures it can NEVER get stuck! */
     .boot-loader {
       position: fixed;
       inset: 0;
@@ -1005,6 +1005,10 @@
       padding: 24px;
       text-align: center;
       transition: opacity 0.35s ease, visibility 0.35s ease;
+      animation: bootAutoHide 0.35s ease 3.2s forwards;
+    }
+    @keyframes bootAutoHide {
+      to { opacity: 0; visibility: hidden; pointer-events: none; }
     }
     .boot-loader.done {
       opacity: 0;
@@ -1052,8 +1056,8 @@
   </style>
 </head>
 <body>
-  <!-- First-load splash / progress overlay -->
-  <div id="bootLoader" class="boot-loader" aria-live="polite">
+  <!-- First-load splash / progress overlay (tap or CSS failsafe always dismisses it) -->
+  <div id="bootLoader" class="boot-loader" aria-live="polite" onclick="this.classList.add('done')">
     <img class="boot-icon" src="./icon-192.png" alt="Stalendar" width="78" height="78" />
     <div class="boot-title">Stalendar</div>
     <div id="bootStep" class="boot-step">در حال آماده‌سازی...</div>
@@ -1454,7 +1458,7 @@
       events: [],
       yearEvents: [],
       upcoming: [],
-      privateEvents: loadMap('cc_private_events_arr').length ? loadMap('cc_private_events_arr') : (JSON.parse(localStorage.getItem('cc_private_events') || '[]')),
+      privateEvents: (function() { try { const a = JSON.parse(localStorage.getItem('cc_private_events') || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } })(),
       sketches: {},       // SHARED from Supabase day_sketches
       moodCounts: {},     // SHARED from Supabase day_moods: iso -> { happy, calm, inspired, tired }
       myMoodVotes: loadMap('ld_my_moods'),
@@ -2848,11 +2852,12 @@
       sf.appendChild(frag);
     })();
 
-    // First-load splash progress controller
+    // First-load splash progress controller (guarded against any runtime error or restricted storage)
     const bootEl = document.getElementById('bootLoader');
     const bootStepEl = document.getElementById('bootStep');
     const bootBarEl = document.getElementById('bootBar');
-    const isFirstBoot = localStorage.getItem('cc_booted_once') !== '1';
+    let isFirstBoot = true;
+    try { isFirstBoot = localStorage.getItem('cc_booted_once') !== '1'; } catch (_) {}
     if (!isFirstBoot && bootEl) {
       bootEl.classList.add('done');
     }
@@ -2863,13 +2868,15 @@
     }
     function finishBoot() {
       if (!bootEl) return;
-      localStorage.setItem('cc_booted_once', '1');
+      try { localStorage.setItem('cc_booted_once', '1'); } catch (_) {}
       if (bootBarEl) bootBarEl.style.width = '100%';
       if (bootStepEl) bootStepEl.textContent = 'آماده شد ★';
-      setTimeout(() => bootEl.classList.add('done'), 260);
+      setTimeout(() => bootEl.classList.add('done'), 220);
     }
-    // Safety fallback so slow mobile networks never get stuck on splash
-    if (isFirstBoot) setTimeout(finishBoot, 4500);
+    // Never leave the splash stuck on any error or slow network
+    window.addEventListener('error', finishBoot);
+    window.addEventListener('unhandledrejection', finishBoot);
+    setTimeout(finishBoot, 2600);
 
     // INIT
     applyTheme();
