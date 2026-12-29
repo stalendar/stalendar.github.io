@@ -1,5 +1,5 @@
 // Lightweight Service Worker for offline shell caching & INSTANT background Web Push
-const CACHE = 'stalendar-v26';
+const CACHE = 'stalendar-v27';
 const ASSETS = [
   './',
   './index.html',
@@ -53,8 +53,10 @@ self.addEventListener('push', (e) => {
       icon: './icon-192.png',
       badge: './icon-192.png',
       data: { url: data.url || './' },
-      tag: 'stalendar-push',
-      renotify: true,
+      tag: data.tag || 'stalendar-push',
+      requireInteraction: Boolean(data.requireInteraction),
+      silent: Boolean(data.silent),
+      renotify: !data.silent,
     })
   );
 });
