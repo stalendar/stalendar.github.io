@@ -1671,7 +1671,7 @@
           await state.swReg.showNotification(title, {
             body,
             icon: './icon-192.png',
-            badge: './icon-192.png',
+            badge: './badge-96.png',
             tag: 'stalendar-daily',
           });
         } else {
@@ -1684,9 +1684,17 @@
 
     function buildTodayDateNotif() {
       const d = new Date();
-      const jDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-      const gDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-      return { title: jDate, body: gDate };
+      const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      }).formatToParts(d);
+      const pick = (t) => parts.find(p => p.type === t)?.value || '';
+      const jDate = `${pick('weekday')} ${pick('day')} ${pick('month')} ${pick('year')}`.trim();
+      const gDate = new Intl.DateTimeFormat('en-GB', {
+        weekday: 'short', day: 'numeric', month: 'long', year: 'numeric',
+      }).format(d);
+      const todays = (state.events || []).filter(ev => ev.event_date === todayISO);
+      const evLines = todays.slice(0, 3).map(e => `★ ${e.title}`).join('\n');
+      return { title: jDate, body: evLines ? `${gDate}\n${evLines}` : gDate };
     }
 
     async function showDateNotification() {
@@ -1700,7 +1708,7 @@
           await reg.showNotification(title, {
             body,
             icon: './icon-192.png',
-            badge: './icon-192.png',
+            badge: './badge-96.png',
             tag: 'stalendar-date',
             requireInteraction: true,
             silent: true,
@@ -1710,16 +1718,9 @@
       } catch (_) {}
     }
 
+    // Unified single notification card: today's Jalali date + Gregorian + today's events!
     function maybeNotifyToday() {
       showDateNotification();
-      if (!('Notification' in window) || (Notification.permission !== 'granted' && !notifGrantedFallback)) return;
-      const lastDay = localStorage.getItem('ld_last_notif_day');
-      if (lastDay === todayISO) return;
-      const todays = state.events.filter(ev => ev.event_date === todayISO);
-      if (todays.length) {
-        localStorage.setItem('ld_last_notif_day', todayISO);
-        sendLocalNotification('رویدادهای امروز کشور', todays.map(e => e.title).join(' • '));
-      }
     }
 
     // In-app toast only for new broadcasts (real OS notifications come exclusively from Web Push in sw.js — prevents duplicates!)
