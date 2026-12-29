@@ -1235,6 +1235,10 @@
         <button id="btnNotifPerm" class="btn-outline" type="button">فعال‌سازی</button>
       </div>
       <div class="set-row">
+        <span>نوتیفیکیشن ثابت تاریخ امروز</span>
+        <button id="btnToggleDateNotif" class="btn-outline" type="button">روشن</button>
+      </div>
+      <div class="set-row">
         <span>تست اعلان همین الان</span>
         <button id="btnTestNotif" class="btn-outline" type="button">ارسال تست</button>
       </div>
@@ -1678,14 +1682,43 @@
       }
     }
 
+    function buildTodayDateNotif() {
+      const d = new Date();
+      const jDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+      const gDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+      return { title: jDate, body: gDate };
+    }
+
+    async function showDateNotification() {
+      if (localStorage.getItem('cc_date_notif') === '0') return;
+      if (location.protocol === 'file:' || !('Notification' in window)) return;
+      if (Notification.permission !== 'granted' && !notifGrantedFallback) return;
+      const { title, body } = buildTodayDateNotif();
+      try {
+        const reg = state.swReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag: 'stalendar-date',
+            requireInteraction: true,
+            silent: true,
+            data: { url: './' },
+          });
+        }
+      } catch (_) {}
+    }
+
     function maybeNotifyToday() {
+      showDateNotification();
       if (!('Notification' in window) || (Notification.permission !== 'granted' && !notifGrantedFallback)) return;
       const lastDay = localStorage.getItem('ld_last_notif_day');
       if (lastDay === todayISO) return;
       const todays = state.events.filter(ev => ev.event_date === todayISO);
       if (todays.length) {
         localStorage.setItem('ld_last_notif_day', todayISO);
-        sendLocalNotification('رویدادهای امروز', todays.map(e => e.title).join(' • '));
+        sendLocalNotification('رویدادهای امروز کشور', todays.map(e => e.title).join(' • '));
       }
     }
 
@@ -2576,11 +2609,28 @@
 
     // Settings Modal (PWA Install + Notifications + Calendar Switch)
     const setModal = document.getElementById('settingsModal');
+    function updateDateNotifBtn() {
+      const b = document.getElementById('btnToggleDateNotif');
+      if (b) b.textContent = localStorage.getItem('cc_date_notif') === '0' ? 'خاموش' : 'روشن ✅';
+    }
+
     document.getElementById('btnSettings').onclick = () => {
       updateNotifBtn();
+      updateDateNotifBtn();
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       document.getElementById('iosHint').classList.toggle('hidden', !isIOS);
       setModal.classList.add('open');
+    };
+    document.getElementById('btnToggleDateNotif').onclick = async () => {
+      const curOff = localStorage.getItem('cc_date_notif') === '0';
+      localStorage.setItem('cc_date_notif', curOff ? '1' : '0');
+      updateDateNotifBtn();
+      if (curOff) {
+        await showDateNotification();
+        toast('نوتیفیکیشن تاریخ امروز روشن شد');
+      } else {
+        toast('نوتیفیکیشن تاریخ امروز خاموش شد');
+      }
     };
     document.getElementById('btnCloseSettings').onclick = () => setModal.classList.remove('open');
     setModal.onclick = e => { if (e.target === setModal) setModal.classList.remove('open'); };
