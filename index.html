@@ -1381,6 +1381,10 @@
         <span>تست اعلان همین الان</span>
         <button id="btnTestNotif" class="btn-outline" type="button">ارسال تست</button>
       </div>
+      <div class="set-row">
+        <span>نسخه جدید برنامه</span>
+        <button id="btnForceUpdate" class="btn-outline" type="button">به‌روزرسانی</button>
+      </div>
       <div class="modal-actions">
         <button id="btnCloseSettings" class="btn-outline" style="width:100%;" type="button">بستن</button>
       </div>
@@ -2949,6 +2953,37 @@
         sendLocalNotification('Stalendar', 'اعلان‌های فوری پس‌زمینه فعال شدند.');
       } else {
         updateNotifBtn();
+      }
+    };
+
+    document.getElementById('btnForceUpdate').onclick = async () => {
+      if (!navigator.onLine) {
+        toast('آفلاین هستید — برای به‌روزرسانی به اینترنت وصل شوید');
+        return;
+      }
+      const btn = document.getElementById('btnForceUpdate');
+      btn.disabled = true;
+      btn.textContent = 'در حال بررسی...';
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const r of regs) {
+            try { await r.update(); } catch (_) {}
+          }
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        toast('در حال بارگذاری جدیدترین نسخه...');
+        setTimeout(() => {
+          const base = location.href.split('#')[0].split('?')[0];
+          location.replace(base + '?v=' + Date.now());
+        }, 350);
+      } catch (_) {
+        btn.disabled = false;
+        btn.textContent = 'به‌روزرسانی';
+        toast('خطا در بررسی آپدیت');
       }
     };
 
