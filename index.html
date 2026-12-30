@@ -2655,10 +2655,21 @@
       return url;
     }
 
+    let _lastSketchSentAt = 0;
+    let _lastEventSentAt = 0;
+    const _SUBMIT_COOLDOWN_MS = 25_000;
+
     document.getElementById('btnSaveCanvas').onclick = async () => {
       if (!requireLogin()) return;
       const btn = document.getElementById('btnSaveCanvas');
+      if (btn.disabled) return;
+      if (Date.now() - _lastSketchSentAt < _SUBMIT_COOLDOWN_MS) {
+        toast('آروم بگیر چند ثانیه :)');
+        return;
+      }
+      const origText = btn.textContent;
       btn.disabled = true;
+      btn.textContent = '⏳ در حال ارسال...';
       const dataUrl = exportTinySketch();
       try {
         const res = await fetch(`${EVENTS_API_URL}?action=sketch_submit`, {
@@ -2666,14 +2677,17 @@
           headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ event_date: state.selectedISO, image_data: dataUrl }),
         });
-        if (res.status === 401) { requireLogin(); return; }
+        if (res.status === 401) { btn.textContent = origText; btn.disabled = false; requireLogin(); return; }
         if (!res.ok) throw new Error();
         const data = await res.json();
+        _lastSketchSentAt = Date.now();
+        btn.textContent = '✅ ارسال شد';
         toast(`نقاشی (${data.size_kb} KB) برای تایید ادمین ارسال شد ✅`);
+        setTimeout(() => { btn.textContent = 'ارسال به ادمین'; btn.disabled = false; }, 4000);
       } catch (_) {
-        toast('خطا در ارسال نقاشی');
-      } finally {
+        btn.textContent = origText;
         btn.disabled = false;
+        toast('خطا در ارسال نقاشی');
       }
     };
 
@@ -3111,16 +3125,36 @@
 
       if (!requireLogin()) return;
       const isEdit = Boolean(editingEventId);
+      if (!state.isAdmin && !isEdit && Date.now() - _lastEventSentAt < _SUBMIT_COOLDOWN_MS) {
+        toast('آروم بگیر چند ثانیه :)');
+        return;
+      }
+      const submitBtn = document.getElementById('btnSubmitEvent');
+      if (submitBtn.disabled) return;
+      const origSubmitLabel = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ در حال ارسال...';
       const endpoint = isEdit
         ? `${EVENTS_API_URL}?id=${encodeURIComponent(editingEventId)}`
         : (state.isAdmin ? EVENTS_API_URL : `${EVENTS_API_URL}?action=submit`);
-      const res = await fetch(endpoint, {
-        method: isEdit ? 'PUT' : 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(payload),
-      });
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload),
+        });
+      } catch (_) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origSubmitLabel;
+        toast('خطا در ارسال');
+        return;
+      }
+      submitBtn.disabled = false;
+      submitBtn.textContent = origSubmitLabel;
       if (res.status === 401) { evModal.classList.remove('open'); requireLogin(); return; }
       if (!res.ok) { toast('خطا در ارسال'); return; }
+      if (!state.isAdmin && !isEdit) _lastEventSentAt = Date.now();
       editingEventId = null;
       document.getElementById('fVis').disabled = false;
       document.getElementById('eventForm').reset();
