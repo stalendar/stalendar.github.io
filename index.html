@@ -2773,18 +2773,20 @@
       }
       list.innerHTML = rows.map(ev => {
         const c = ev.color || CATEGORIES[ev.category]?.color || '#d6be8a';
+        const metaParts = [];
+        if (ev.event_time) metaParts.push(esc(ev.event_time.slice(0, 5)));
+        if (ev.is_private) metaParts.push('شخصی');
+        if (ev.source_link) metaParts.push(`<a href="${esc(ev.source_link)}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;">🔗 پیام مرتبط</a>`);
+        const actions = ev.is_private
+          ? `<button type="button" class="del-link" data-del-priv="${esc(ev.id)}">${isJ ? 'حذف' : 'Delete'}</button>`
+          : (state.isAdmin ? `<span style="display:inline-flex;gap:10px;"><button type="button" class="del-link" style="color:var(--ivory);" data-edit="${ev.id}">${isJ ? 'ویرایش' : 'Edit'}</button><button type="button" class="del-link" data-del="${ev.id}">${isJ ? 'حذف' : 'Delete'}</button></span>` : '');
         return `<article class="comm-card" style="border-inline-start-color:${esc(c)}">
           <div class="comm-top">
             <div class="comm-title">${ev.is_private ? '🔒 ' : ''}${esc(ev.title)}</div>
             <div class="comm-date">${formatDateLabel(ev.event_date)}</div>
           </div>
           ${ev.description ? `<div class="comm-desc">${esc(ev.description)}</div>` : ''}
-          <div class="comm-foot">
-            <span>${ev.event_time ? ev.event_time.slice(0, 5) + ' · ' : ''}${ev.is_private ? 'شخصی' : esc(ev.created_by_name || '')}${ev.source_link ? ` · <a href="${esc(ev.source_link)}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline;">🔗 پیام مرتبط</a>` : ''}</span>
-            ${ev.is_private
-              ? `<button type="button" class="del-link" data-del-priv="${esc(ev.id)}">${isJ ? 'حذف' : 'Delete'}</button>`
-              : (state.isAdmin ? `<span style="display:inline-flex;gap:10px;"><button type="button" class="del-link" style="color:var(--ivory);" data-edit="${ev.id}">${isJ ? 'ویرایش' : 'Edit'}</button><button type="button" class="del-link" data-del="${ev.id}">${isJ ? 'حذف' : 'Delete'}</button></span>` : '')}
-          </div>
+          ${(metaParts.length || actions) ? `<div class="comm-foot"><span>${metaParts.join(' · ')}</span>${actions}</div>` : ''}
         </article>`;
       }).join('');
       list.querySelectorAll('[data-edit]').forEach(b => {
