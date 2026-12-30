@@ -167,12 +167,12 @@
       flex-direction: column;
     }
 
-    /* Top Header */
+    /* Top Header — 3-col symmetric grid keeps title & arrows dead center */
     .top-head {
-      display: flex;
+      display: grid;
+      grid-template-columns: 34px 1fr 34px;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 4px;
       padding: 4px 4px 8px;
     }
 
@@ -1067,6 +1067,7 @@
   <main class="app">
     <!-- HEADER -->
     <header class="top-head">
+      <div aria-hidden="true"></div>
       <div class="head-center">
         <button id="btnHeadPrev" class="head-btn" type="button" aria-label="Previous" style="width:28px;height:28px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18l6-6-6-6"/></svg>
