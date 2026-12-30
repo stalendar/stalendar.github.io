@@ -1,5 +1,5 @@
 // Lightweight Service Worker for offline shell caching & INSTANT background Web Push
-const CACHE = 'stalendar-v29';
+const CACHE = 'stalendar-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -24,19 +24,30 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Stale-While-Revalidate: open INSTANTLY from cache (works offline too),
+// then refresh the cached file silently in the background.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (e.request.method !== 'GET') return;
 
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, clone));
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((m) => m || caches.match('./index.html')))
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(e.request);
+      const networkPromise = fetch(e.request)
+        .then((res) => {
+          if (res && res.ok) cache.put(e.request, res.clone());
+          return res;
+        })
+        .catch(() => null);
+
+      if (cached) {
+        e.waitUntil(networkPromise);
+        return cached;
+      }
+      const netRes = await networkPromise;
+      return netRes || (await cache.match('./index.html'));
+    })
   );
 });
 
