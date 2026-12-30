@@ -2795,6 +2795,10 @@
       if (!requireLogin()) return;
       const btn = document.getElementById('btnSaveCanvas');
       if (btn.disabled) return;
+      if (state.sketches && state.sketches[state.selectedISO]) {
+        toast('برای امروز یه ستاره زودتر جنبید . یه روز دیگه رو انتخاب کن ⭐');
+        return;
+      }
       if (Date.now() - _lastSketchSentAt < _SUBMIT_COOLDOWN_MS) {
         toast('آروم بگیر چند ثانیه :)');
         return;
@@ -2810,8 +2814,13 @@
           body: JSON.stringify({ event_date: state.selectedISO, image_data: dataUrl }),
         });
         if (res.status === 401) { btn.textContent = origText; btn.disabled = false; requireLogin(); return; }
-        if (!res.ok) throw new Error();
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          btn.textContent = origText;
+          btn.disabled = false;
+          toast(data.error || 'خطا در ارسال نقاشی');
+          return;
+        }
         _lastSketchSentAt = Date.now();
         btn.textContent = '✅ ارسال شد';
         toast(`نقاشی (${data.size_kb} KB) برای تایید ادمین ارسال شد ✅`);
@@ -3251,6 +3260,26 @@
         return;
       }
 
+      // Playful birthday year check (last 5 Jalali years or future)
+      if (isBday) {
+        const bp = parseISO(eventISO);
+        const bj = toJalali(bp.gy, bp.gm, bp.gd);
+        const diff = todayJ.jy - bj.jy;
+        let joke = '';
+        if (diff === -1) joke = 'سال دیگه به دنیا میای ؟';
+        else if (diff < -1) joke = 'از آینده اومدی ؟';
+        else if (diff === 0) joke = 'امسال به دنیا اومدی ؟';
+        else if (diff === 1) joke = 'یک سالته کوچولو ؟';
+        else if (diff === 2) joke = 'دوسالته ؟';
+        else if (diff === 3) joke = 'سه سالته ؟';
+        else if (diff === 4) joke = 'چهار سالته ؟';
+        else if (diff === 5) joke = '5 سالته کوچولو ؟';
+        if (joke) {
+          toast(`${joke} سال واقعی تولدتو بزن و خیالت راحت باشه که هرسال باخبر میشیم از تولدت ⭐`);
+          return;
+        }
+      }
+
       const rawTitle = document.getElementById('fTitle').value.trim();
       const title = isBday ? (rawTitle.startsWith('تولد') ? rawTitle : `تولد ${rawTitle}`) : rawTitle;
       const tgHandle = document.getElementById('fTgId').value.trim().replace(/^@/, '');
@@ -3316,7 +3345,11 @@
       submitBtn.disabled = false;
       submitBtn.textContent = origSubmitLabel;
       if (res.status === 401) { evModal.classList.remove('open'); requireLogin(); return; }
-      if (!res.ok) { toast('خطا در ارسال'); return; }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        toast(errData.error || 'خطا در ارسال');
+        return;
+      }
       if (!state.isAdmin && !isEdit) _lastEventSentAt = Date.now();
       editingEventId = null;
       document.getElementById('fVis').disabled = false;
