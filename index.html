@@ -1124,18 +1124,32 @@
       position: fixed;
       top: 14px;
       left: 50%;
-      transform: translateX(-50%) translateY(-70px);
+      max-width: min(92vw, 420px);
+      max-height: 28vh;
+      overflow-y: auto;
+      transform: translateX(-50%) translateY(calc(-100% - 28px));
+      opacity: 0;
       background: var(--gold);
       color: var(--btn-fg);
       font-size: 12px;
       font-weight: 700;
-      padding: 6px 16px;
-      border-radius: 999px;
-      transition: transform 0.2s ease;
+      line-height: 1.55;
+      text-align: center;
+      white-space: pre-line;
+      word-break: break-word;
+      padding: 8px 16px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.22s ease, opacity 0.2s ease;
       z-index: 99;
       pointer-events: none;
     }
-    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
 
     .empty-msg {
       text-align: center;
@@ -1822,9 +1836,11 @@
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
+      el.onclick = () => el.classList.remove('show');
       el.classList.add('show');
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove('show'), 2300);
+      const ms = String(msg).length > 80 ? 5000 : 2800;
+      toast._t = setTimeout(() => el.classList.remove('show'), ms);
     }
 
     // PWA Service Worker + Real Web Push Subscription (instant background notifications!)
