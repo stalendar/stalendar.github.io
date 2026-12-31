@@ -2815,6 +2815,12 @@
         toast('برای امروز یه ستاره زودتر جنبید . یه روز دیگه رو انتخاب کن ⭐');
         return;
       }
+      try {
+        if (localStorage.getItem('cc_last_sketch_day') === todayISO) {
+          toast('فقط یه نقاشی در روز میتونی اضافه کنی :(');
+          return;
+        }
+      } catch (_) {}
       if (Date.now() - _lastSketchSentAt < _SUBMIT_COOLDOWN_MS) {
         toast('آروم بگیر چند ثانیه :)');
         return;
@@ -2838,6 +2844,7 @@
           return;
         }
         _lastSketchSentAt = Date.now();
+        try { localStorage.setItem('cc_last_sketch_day', todayISO); } catch (_) {}
         btn.textContent = '✅ ارسال شد';
         toast(`نقاشی (${data.size_kb} KB) برای تایید ادمین ارسال شد ✅`);
         setTimeout(() => { btn.textContent = 'ارسال به ادمین'; btn.disabled = false; }, 4000);
@@ -3333,6 +3340,14 @@
 
       if (!requireLogin()) return;
       const isEdit = Boolean(editingEventId);
+      if (!state.isAdmin && !isEdit && isBday) {
+        try {
+          if (localStorage.getItem('cc_last_bday_day') === todayISO) {
+            toast('فقط یه تولد در روز میتونی اضافه کنی :(');
+            return;
+          }
+        } catch (_) {}
+      }
       if (!state.isAdmin && !isEdit && Date.now() - _lastEventSentAt < _SUBMIT_COOLDOWN_MS) {
         toast('آروم بگیر چند ثانیه :)');
         return;
@@ -3366,7 +3381,12 @@
         toast(errData.error || 'خطا در ارسال');
         return;
       }
-      if (!state.isAdmin && !isEdit) _lastEventSentAt = Date.now();
+      if (!state.isAdmin && !isEdit) {
+        _lastEventSentAt = Date.now();
+        if (isBday) {
+          try { localStorage.setItem('cc_last_bday_day', todayISO); } catch (_) {}
+        }
+      }
       editingEventId = null;
       document.getElementById('fVis').disabled = false;
       document.getElementById('eventForm').reset();
