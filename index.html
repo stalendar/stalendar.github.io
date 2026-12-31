@@ -1266,6 +1266,361 @@
     }
     .offline-banner.show { display: block; }
 
+    /* ============ CHRISTMAS GIFT: COMMUNITY STARRY SKY ============ */
+    .gift-sky-btn {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid #d4af5a;
+      background: linear-gradient(135deg, #0d1b2a 0%, #1b2f47 55%, #163026 100%);
+      color: #f9e7a2;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(13, 27, 42, 0.22);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+    .gift-sky-btn:active { transform: scale(0.98); }
+
+    .sky-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      display: none;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(72, 99, 178, 0.28), transparent 42%),
+        radial-gradient(circle at 80% 78%, rgba(164, 118, 210, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 50%, #0d1633 0%, #060a1a 68%, #03050d 100%);
+      color: #f8f5e8;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .sky-overlay.open { display: flex; }
+
+    .sky-topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      background: linear-gradient(to bottom, rgba(4, 7, 18, 0.85), transparent);
+      pointer-events: none;
+    }
+    .sky-topbar > * { pointer-events: auto; }
+    .sky-chip-btn {
+      border: 1px solid rgba(248, 224, 150, 0.42);
+      background: rgba(12, 20, 44, 0.72);
+      color: #fae8ae;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+    .sky-count {
+      font-size: 11.5px;
+      color: rgba(248, 244, 232, 0.82);
+      background: rgba(12, 20, 44, 0.55);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .sky-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      cursor: grab;
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sky-viewport:active { cursor: grabbing; }
+
+    .sky-world {
+      position: relative;
+      flex: 0 0 1000px;
+      width: 1000px;
+      height: 1000px;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .sky-ambient-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff9dc;
+      pointer-events: none;
+      animation: skyBlink var(--dur, 3.6s) ease-in-out var(--delay, 0s) infinite;
+    }
+    @keyframes skyBlink {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50%      { opacity: 0.95; transform: scale(1.25); }
+    }
+
+    .sky-center-quote {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 340px;
+      text-align: center;
+      direction: rtl;
+      pointer-events: none;
+      z-index: 3;
+      padding: 14px 18px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(16, 26, 60, 0.72), transparent 72%);
+    }
+    .sky-center-quote .q-main {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.65;
+      color: #fff8db;
+      text-shadow: 0 0 14px rgba(255, 224, 120, 0.55), 0 0 32px rgba(250, 204, 21, 0.28);
+      animation: quoteGlow 4.2s ease-in-out infinite;
+    }
+    @keyframes quoteGlow {
+      0%, 100% {
+        text-shadow: 0 0 10px rgba(255, 224, 120, 0.42), 0 0 24px rgba(250, 204, 21, 0.2);
+        opacity: 0.94;
+      }
+      50% {
+        text-shadow: 0 0 18px rgba(255, 232, 145, 0.85), 0 0 42px rgba(250, 204, 21, 0.48), 0 0 64px rgba(255, 210, 90, 0.2);
+        opacity: 1;
+      }
+    }
+    .sky-center-quote .q-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      color: rgba(250, 232, 174, 0.72);
+    }
+
+    .sky-star-node {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(var(--st-s, 1));
+      width: 68px;
+      height: 68px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s ease, filter 0.24s ease;
+      filter: drop-shadow(0 0 8px rgba(255, 224, 130, 0.48));
+      z-index: 4;
+    }
+    .sky-world.dense .sky-star-node {
+      filter: none;
+    }
+    .sky-world.dense .sky-star-node .s-lbl {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .sky-world.dense .sky-star-node:hover .s-lbl,
+    .sky-world.dense .sky-star-node.glow .s-lbl {
+      opacity: 1;
+    }
+    .sky-star-node img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .sky-star-node .s-lbl {
+      position: absolute;
+      top: 59px;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255, 248, 220, 0.9);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .sky-star-node:hover,
+    .sky-star-node.glow {
+      transform: translate(-50%, -50%) scale(calc(var(--st-s, 1) * 1.45));
+      filter: drop-shadow(0 0 18px rgba(255, 224, 110, 1)) drop-shadow(0 0 36px rgba(255, 200, 80, 0.85));
+      z-index: 9;
+    }
+
+    .sky-bottom {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(to top, rgba(4, 7, 18, 0.92), transparent);
+    }
+    .sky-zoom-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .sky-zoom-btns button {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(12, 20, 44, 0.82);
+      color: #fff6d1;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .sky-cta {
+      flex: 1;
+      max-width: 240px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid #f2cf74;
+      background: linear-gradient(135deg, #d8ad45, #f5d87e);
+      color: #161822;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(242, 207, 116, 0.35);
+    }
+
+    /* Radiant Spotlight Card when tapping a star */
+    .star-spotlight {
+      position: fixed;
+      inset: 0;
+      z-index: 175;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 6, 16, 0.72);
+      backdrop-filter: blur(5px);
+      padding: 20px;
+    }
+    .star-spotlight.open { display: flex; }
+    .spotlight-card {
+      width: min(88vw, 310px);
+      border-radius: 22px;
+      padding: 24px 20px 18px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 34%, #1e2d5c 0%, #0b1229 75%);
+      border: 1px solid rgba(245, 216, 126, 0.55);
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.25);
+      color: #fff7dc;
+    }
+    .spotlight-img-wrap {
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: starRadiant 2s ease-in-out infinite;
+    }
+    @keyframes starRadiant {
+      0%, 100% { filter: drop-shadow(0 0 18px rgba(255, 224, 110, 0.8)) drop-shadow(0 0 36px rgba(255, 200, 70, 0.4)); transform: scale(1); }
+      50%      { filter: drop-shadow(0 0 28px rgba(255, 232, 130, 1)) drop-shadow(0 0 54px rgba(255, 205, 80, 0.78)); transform: scale(1.06); }
+    }
+    .spotlight-img-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .spotlight-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+    .spotlight-sub {
+      font-size: 11.5px;
+      color: rgba(255, 247, 220, 0.72);
+      margin-bottom: 14px;
+    }
+
+    /* Star Painter Sheet */
+    .star-paint-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 180;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 6, 16, 0.82);
+      backdrop-filter: blur(6px);
+      padding: 14px;
+    }
+    .star-paint-overlay.open { display: flex; }
+    .star-paint-card {
+      width: min(94vw, 370px);
+      max-height: 94vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 16px;
+      background: #0d152e;
+      border: 1px solid rgba(245, 216, 126, 0.45);
+      color: #fff8e1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .star-paint-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .star-paint-head h3 { font-size: 15px; font-weight: 800; color: #fde68a; margin: 0; }
+    .star-canvas-wrap {
+      width: 256px;
+      height: 256px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.14), transparent 68%);
+      border-radius: 18px;
+      position: relative;
+    }
+    #starCanvas {
+      width: 248px;
+      height: 248px;
+      touch-action: none;
+      cursor: crosshair;
+      filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.35));
+    }
+    .star-swatches {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      justify-items: center;
+      align-items: center;
+    }
+    .star-name-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 216, 126, 0.35);
+      background: rgba(255,255,255,0.08);
+      color: #fff8e1;
+      font-family: inherit;
+      font-size: 13px;
+      text-align: center;
+    }
+    .star-name-input::placeholder { color: rgba(255, 248, 225, 0.45); }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -1350,6 +1705,7 @@
 
     <!-- ============ VIEW 3: SHARED OFFICIAL SKETCHPAD (ADMIN PUBLISH) ============ -->
     <section id="viewCanvas" class="hidden">
+      <button type="button" id="btnOpenChristmasSky" class="gift-sky-btn">🎁 هدیه کریسمس — آسمون پر ستاره</button>
       <div id="canvasAdminNote" style="text-align:center;font-size:11.5px;color:var(--ivory-soft);margin-bottom:8px;"></div>
       <div class="canvas-wrap">
         <canvas id="sketchCanvas" width="300" height="400"></canvas>
@@ -1583,6 +1939,79 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- ============ CHRISTMAS GIFT: STARRY SKY OVERLAY ============ -->
+  <div id="skyOverlay" class="sky-overlay" role="dialog" aria-modal="true" aria-label="آسمون پر ستاره">
+    <div class="sky-topbar">
+      <button type="button" class="sky-chip-btn" id="btnCloseSky">بستن ✕</button>
+      <div class="sky-count" id="skyCount">✨ در حال چیدن ستاره‌ها...</div>
+    </div>
+    <div class="sky-viewport" id="skyViewport">
+      <div class="sky-world" id="skyWorld">
+        <div class="sky-center-quote">
+          <div class="q-main">تو آسمون پر ستاره<br/>تو میدرخشی</div>
+          <div class="q-sub">روی هر ستاره بزن یا زوم کن ✨</div>
+        </div>
+      </div>
+    </div>
+    <div class="sky-bottom">
+      <div class="sky-zoom-btns">
+        <button type="button" id="btnSkyZoomIn" aria-label="بزرگ‌نمایی">＋</button>
+        <button type="button" id="btnSkyZoomOut" aria-label="کوچک‌نمایی">－</button>
+        <button type="button" id="btnSkyReset" aria-label="مرکز">⌖</button>
+      </div>
+      <button type="button" class="sky-cta" id="btnSkyMyStar">⭐ ستاره منو بساز</button>
+    </div>
+  </div>
+
+  <!-- Radiant Spotlight when a star is tapped -->
+  <div id="starSpotlight" class="star-spotlight">
+    <div class="spotlight-card">
+      <div class="spotlight-img-wrap"><img id="spotlightImg" alt="" /></div>
+      <div class="spotlight-name" id="spotlightName"></div>
+      <div class="spotlight-sub">ستاره درخشان آسمون کشور ✨</div>
+      <button type="button" class="sky-chip-btn" id="btnCloseSpotlight" style="width:100%;">بستن</button>
+    </div>
+  </div>
+
+  <!-- Star Painter Sheet (one star per user, clipped inside 5-point star) -->
+  <div id="starPaintOverlay" class="star-paint-overlay">
+    <div class="star-paint-card">
+      <div class="star-paint-head">
+        <h3>⭐ ستاره‌تو رنگ کن</h3>
+        <button type="button" class="sky-chip-btn" id="btnCloseStarPaint" style="padding:3px 10px;">✕</button>
+      </div>
+      <p style="font-size:11px;color:rgba(255,248,225,0.72);text-align:center;">فقط داخل ستاره رنگ می‌گیره. هر نفر یک‌بار می‌تونه ستاره‌شو در آسمون ثبت کنه ✨</p>
+      <div class="star-canvas-wrap">
+        <canvas id="starCanvas" width="280" height="280"></canvas>
+      </div>
+      <div class="size-row" style="color:rgba(255,248,225,0.82);">
+        <span>ضخامت</span>
+        <input type="range" id="starBrushSize" min="3" max="30" value="12" />
+        <button type="button" class="sky-chip-btn" id="btnStarUndo" style="padding:3px 9px;font-size:11px;">↩️</button>
+        <button type="button" class="sky-chip-btn" id="btnStarClear" style="padding:3px 9px;font-size:11px;">پاک</button>
+      </div>
+      <div class="star-swatches" id="starSwatchBar">
+        <button type="button" class="swatch active" data-color="#facc15" style="background:#facc15"></button>
+        <button type="button" class="swatch" data-color="#fef08a" style="background:#fef08a"></button>
+        <button type="button" class="swatch" data-color="#fb923c" style="background:#fb923c"></button>
+        <button type="button" class="swatch" data-color="#ef4444" style="background:#ef4444"></button>
+        <button type="button" class="swatch" data-color="#f472b6" style="background:#f472b6"></button>
+        <button type="button" class="swatch" data-color="#c084fc" style="background:#c084fc"></button>
+        <button type="button" class="swatch" data-color="#818cf8" style="background:#818cf8"></button>
+        <button type="button" class="swatch" data-color="#38bdf8" style="background:#38bdf8"></button>
+        <button type="button" class="swatch" data-color="#34d399" style="background:#34d399"></button>
+        <button type="button" class="swatch" data-color="#fb7185" style="background:#fb7185"></button>
+        <button type="button" class="swatch" data-color="#f8fafc" style="background:#f8fafc"></button>
+        <button type="button" class="swatch" data-color="#1e293b" style="background:#1e293b"></button>
+        <label class="color-pick-wrap" title="رنگ دلخواه" style="grid-column:span 2;width:50px;border-radius:999px;">
+          <input type="color" id="starCustomColor" value="#facc15" aria-label="رنگ دلخواه" />
+        </label>
+      </div>
+      <input type="text" id="starLabelInput" class="star-name-input" maxlength="40" placeholder="اسم یا لقبت زیر ستاره (اختیاری)" />
+      <button type="button" class="sky-cta" id="btnSubmitStar" style="max-width:none;width:100%;">ثبت در آسمون ✨</button>
+    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = 'https://cmlgyazujdubucbidpqb.supabase.co';
@@ -3531,6 +3960,375 @@
         }).catch(() => {});
       }
     }, { once: true });
+
+    // ============ CHRISTMAS GIFT: COMMUNITY STARRY SKY LOGIC ============
+    (function initChristmasSky() {
+      const overlay = document.getElementById('skyOverlay');
+      const world = document.getElementById('skyWorld');
+      const viewport = document.getElementById('skyViewport');
+      const countEl = document.getElementById('skyCount');
+      const ctaBtn = document.getElementById('btnSkyMyStar');
+      const spotlight = document.getElementById('starSpotlight');
+      const spotImg = document.getElementById('spotlightImg');
+      const spotName = document.getElementById('spotlightName');
+      const paintOverlay = document.getElementById('starPaintOverlay');
+      const sCanvas = document.getElementById('starCanvas');
+      if (!overlay || !world || !sCanvas) return;
+      const sCtx = sCanvas.getContext('2d');
+
+      const LOCAL_STAR_KEY = 'cc_my_sky_star_v1';
+      let skyStars = [];
+      let myStar = null;
+      let ambientBuilt = false;
+
+      // View transform for smooth pan & zoom
+      let scale = 1, panX = 0, panY = 0;
+      const clampScale = (s) => Math.max(0.55, Math.min(2.8, s));
+      function applySkyTransform() {
+        world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      }
+
+      // Build natural, organically scattered distant night stars (varied sizes & subtle tints)
+      function ensureAmbient() {
+        if (ambientBuilt) return;
+        ambientBuilt = true;
+        const frag = document.createDocumentFragment();
+        const tints = ['#fff9dc', '#eef4ff', '#ffecc7', '#dfe8ff', '#ffffff'];
+        for (let i = 0; i < 180; i++) {
+          const d = document.createElement('span');
+          d.className = 'sky-ambient-dot';
+          const r = Math.random();
+          const sz = r > 0.94 ? (2.6 + Math.random() * 1.1) : (r > 0.72 ? (1.5 + Math.random() * 0.9) : (0.7 + Math.random() * 0.7));
+          d.style.width = sz.toFixed(2) + 'px';
+          d.style.height = sz.toFixed(2) + 'px';
+          d.style.left = (Math.random() * 100).toFixed(2) + '%';
+          d.style.top = (Math.random() * 100).toFixed(2) + '%';
+          d.style.background = tints[Math.floor(Math.random() * tints.length)];
+          if (sz > 2.2) {
+            d.style.boxShadow = '0 0 6px rgba(255, 245, 210, 0.55)';
+          }
+          d.style.opacity = (0.2 + Math.random() * 0.7).toFixed(2);
+          d.style.setProperty('--dur', (2.8 + Math.random() * 4.5).toFixed(2) + 's');
+          d.style.setProperty('--delay', (-Math.random() * 6).toFixed(2) + 's');
+          frag.appendChild(d);
+        }
+        world.appendChild(frag);
+      }
+
+      // Helper to trace a crisp 5-point star path inside a square canvas
+      function traceFiveStar(ctx, cx, cy, outerR, innerR) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const x = cx + Math.cos(a) * r;
+          const y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      // Generate lightweight demo star data URLs ONLY for local preview when API isn't deployed yet
+      function makeDemoStar(c1, c2, dot) {
+        const c = document.createElement('canvas');
+        c.width = 160; c.height = 160;
+        const x = c.getContext('2d');
+        x.save();
+        traceFiveStar(x, 80, 82, 70, 31);
+        x.clip();
+        const g = x.createRadialGradient(72, 68, 8, 80, 82, 74);
+        g.addColorStop(0, c1);
+        g.addColorStop(1, c2);
+        x.fillStyle = g;
+        x.fillRect(0, 0, 160, 160);
+        if (dot) {
+          x.fillStyle = dot;
+          x.beginPath(); x.arc(62, 74, 8, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.arc(98, 92, 6, 0, Math.PI * 2); x.fill();
+        }
+        x.restore();
+        traceFiveStar(x, 80, 82, 70, 31);
+        x.lineWidth = 3.5;
+        x.strokeStyle = 'rgba(255,248,220,0.85)';
+        x.stroke();
+        return c.toDataURL('image/png');
+      }
+
+      function buildLocalPreviewStars() {
+        return [
+          { id: 'd1', display_label: 'نمونه · طلایی', image_data: makeDemoStar('#fef08a', '#f59e0b', '#fb7185'), pos_x: 29, pos_y: 34, size: 1.24 },
+          { id: 'd2', display_label: 'نمونه · صورتی', image_data: makeDemoStar('#fbcfe8', '#ec4899', '#fef08a'), pos_x: 71, pos_y: 31, size: 0.82 },
+          { id: 'd3', display_label: 'نمونه · آبی', image_data: makeDemoStar('#bae6fd', '#3b82f6', '#ffffff'), pos_x: 23, pos_y: 63, size: 0.95 },
+          { id: 'd4', display_label: 'نمونه · یاسی', image_data: makeDemoStar('#e9d5ff', '#8b5cf6', '#fde68a'), pos_x: 76, pos_y: 62, size: 1.16 },
+          { id: 'd5', display_label: 'نمونه · نعنایی', image_data: makeDemoStar('#a7f3d0', '#10b981', '#fef9c3'), pos_x: 50, pos_y: 25, size: 0.74 },
+          { id: 'd6', display_label: 'نمونه · مرجانی', image_data: makeDemoStar('#fed7aa', '#ef4444', '#fef08a'), pos_x: 51, pos_y: 75, size: 1.06 },
+        ];
+      }
+
+      // Deterministic pseudo-random scale from star ID so sizes feel organic & never jitter
+      function starScaleFor(s, idx) {
+        if (Number(s.size) > 0 && Number(s.size) !== 1) {
+          return Math.max(0.65, Math.min(1.3, Number(s.size)));
+        }
+        const seed = Math.abs(String(s.id || idx).split('').reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7));
+        return Number((0.68 + ((seed % 100) / 100) * 0.58).toFixed(2));
+      }
+
+      function renderStars() {
+        world.querySelectorAll('.sky-star-node').forEach(el => el.remove());
+        // Dynamically expand sky world for up to 1000+ stars without crowding
+        const n = skyStars.length;
+        const worldSize = Math.round(Math.max(1000, Math.min(3400, 900 + Math.sqrt(n) * 76)));
+        world.style.flex = `0 0 ${worldSize}px`;
+        world.style.width = `${worldSize}px`;
+        world.style.height = `${worldSize}px`;
+        world.classList.toggle('dense', n > 100);
+
+        const frag = document.createDocumentFragment();
+        skyStars.forEach((s, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sky-star-node';
+          btn.style.left = (Number(s.pos_x) || 50) + '%';
+          btn.style.top = (Number(s.pos_y) || 50) + '%';
+          btn.style.setProperty('--st-s', String(starScaleFor(s, idx)));
+          const img = document.createElement('img');
+          img.src = s.image_data;
+          img.alt = s.display_label || '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          const lbl = document.createElement('span');
+          lbl.className = 's-lbl';
+          lbl.textContent = s.display_label || '';
+          btn.appendChild(img);
+          btn.appendChild(lbl);
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            openSpotlight(s, btn);
+          };
+          frag.appendChild(btn);
+        });
+        world.appendChild(frag);
+        countEl.textContent = n ? `✨ ${faNum(n)} ستاره در آسمون` : '✨ اولین ستاره آسمون باش!';
+        ctaBtn.textContent = myStar ? '✨ ستاره من' : '⭐ ستاره منو بساز';
+      }
+
+      function openSpotlight(star, nodeEl) {
+        world.querySelectorAll('.sky-star-node.glow').forEach(el => el.classList.remove('glow'));
+        if (nodeEl) nodeEl.classList.add('glow');
+        spotImg.src = star.image_data;
+        spotName.textContent = star.display_label || 'ستاره بی‌نام';
+        spotlight.classList.add('open');
+      }
+
+      async function loadSkyStars() {
+        try {
+          if (!navigator.onLine) throw new Error('offline');
+          const res = await fetch(`${EVENTS_API_URL}?action=sky_stars`);
+          if (!res.ok) throw new Error('http-' + res.status);
+          const data = await res.json();
+          skyStars = Array.isArray(data.stars) ? data.stars : [];
+          if (state.user) {
+            myStar = skyStars.find(s => Number(s.tg_id) === Number(state.user.id)) || null;
+          }
+          try { localStorage.setItem('cc_sky_stars_cache_v1', JSON.stringify(skyStars)); } catch (_) {}
+        } catch (_) {
+          try {
+            const cached = JSON.parse(localStorage.getItem('cc_sky_stars_cache_v1') || '[]');
+            skyStars = Array.isArray(cached) ? cached : [];
+          } catch (_) { skyStars = []; }
+        }
+        renderStars();
+      }
+
+      document.getElementById('btnOpenChristmasSky').onclick = () => {
+        ensureAmbient();
+        overlay.classList.add('open');
+        const vw = viewport.clientWidth || window.innerWidth || 400;
+        scale = Math.max(0.65, Math.min(1, vw / 640));
+        panX = 0; panY = 0;
+        applySkyTransform();
+        loadSkyStars();
+      };
+      document.getElementById('btnCloseSky').onclick = () => overlay.classList.remove('open');
+      document.getElementById('btnCloseSpotlight').onclick = () => {
+        spotlight.classList.remove('open');
+        world.querySelectorAll('.sky-star-node.glow').forEach(el => el.classList.remove('glow'));
+      };
+      spotlight.onclick = (e) => {
+        if (e.target === spotlight) document.getElementById('btnCloseSpotlight').click();
+      };
+
+      // Pan & Zoom handlers (mouse + touch + pinch)
+      let dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.sky-star-node')) return;
+        dragging = true;
+        lastX = e.clientX; lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging || !overlay.classList.contains('open')) return;
+        panX += e.clientX - lastX;
+        panY += e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        applySkyTransform();
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scale = clampScale(scale * (e.deltaY < 0 ? 1.12 : 0.89));
+        applySkyTransform();
+      }, { passive: false });
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          dragging = false;
+          pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      viewport.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchDist > 0) {
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          scale = clampScale(scale * (nd / pinchDist));
+          pinchDist = nd;
+          applySkyTransform();
+        }
+      }, { passive: true });
+
+      document.getElementById('btnSkyZoomIn').onclick = () => { scale = clampScale(scale * 1.25); applySkyTransform(); };
+      document.getElementById('btnSkyZoomOut').onclick = () => { scale = clampScale(scale * 0.8); applySkyTransform(); };
+      document.getElementById('btnSkyReset').onclick = () => { scale = Math.min(1, viewport.clientWidth / 640); panX = 0; panY = 0; applySkyTransform(); };
+
+      // ---------- Star Painter (clipped strictly inside 5-point star) ----------
+      let sDrawing = false, sColor = '#facc15', sSize = 12, sHist = [];
+
+      function resetStarCanvas() {
+        sCtx.save();
+        sCtx.globalCompositeOperation = 'source-over';
+        sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+        traceFiveStar(sCtx, 140, 144, 124, 54);
+        sCtx.fillStyle = '#fff9e6';
+        sCtx.fill();
+        sCtx.lineWidth = 5;
+        sCtx.strokeStyle = '#fde68a';
+        sCtx.stroke();
+        sCtx.restore();
+      }
+      resetStarCanvas();
+
+      function starPos(e) {
+        const r = sCanvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: (t.clientX - r.left) * (sCanvas.width / r.width), y: (t.clientY - r.top) * (sCanvas.height / r.height) };
+      }
+
+      function paintStarStroke(p, isStart) {
+        sCtx.save();
+        traceFiveStar(sCtx, 140, 144, 121, 52);
+        sCtx.clip();
+        sCtx.strokeStyle = sColor;
+        sCtx.lineWidth = sSize;
+        sCtx.lineCap = 'round';
+        sCtx.lineJoin = 'round';
+        if (isStart) {
+          sCtx.beginPath();
+          sCtx.moveTo(p.x, p.y);
+          sCtx.lineTo(p.x + 0.01, p.y + 0.01);
+          sCtx.stroke();
+        } else {
+          sCtx.lineTo(p.x, p.y);
+          sCtx.stroke();
+        }
+        sCtx.restore();
+        // Re-stroke thin golden rim so edges always look crisp
+        sCtx.save();
+        traceFiveStar(sCtx, 140, 144, 124, 54);
+        sCtx.lineWidth = 4;
+        sCtx.strokeStyle = '#fde68a';
+        sCtx.stroke();
+        sCtx.restore();
+      }
+
+      sCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sDrawing = true;
+        sHist.push(sCtx.getImageData(0, 0, sCanvas.width, sCanvas.height));
+        if (sHist.length > 18) sHist.shift();
+        paintStarStroke(starPos(e), true);
+      });
+      sCanvas.addEventListener('pointermove', (e) => {
+        if (!sDrawing) return;
+        e.preventDefault();
+        paintStarStroke(starPos(e), false);
+      });
+      window.addEventListener('pointerup', () => { sDrawing = false; });
+
+      document.getElementById('starBrushSize').oninput = (e) => { sSize = Number(e.target.value) || 12; };
+      document.getElementById('btnStarUndo').onclick = () => { if (sHist.length) sCtx.putImageData(sHist.pop(), 0, 0); };
+      document.getElementById('btnStarClear').onclick = () => {
+        sHist.push(sCtx.getImageData(0, 0, sCanvas.width, sCanvas.height));
+        resetStarCanvas();
+      };
+      document.querySelectorAll('#starSwatchBar .swatch').forEach(b => {
+        b.onclick = () => {
+          sColor = b.dataset.color;
+          document.querySelectorAll('#starSwatchBar .swatch').forEach(x => x.classList.toggle('active', x === b));
+        };
+      });
+      document.getElementById('starCustomColor').oninput = (e) => {
+        sColor = e.target.value;
+        document.querySelectorAll('#starSwatchBar .swatch').forEach(x => x.classList.remove('active'));
+      };
+
+      ctaBtn.onclick = () => {
+        if (myStar) {
+          openSpotlight(myStar, null);
+          return;
+        }
+        paintOverlay.classList.add('open');
+      };
+      document.getElementById('btnCloseStarPaint').onclick = () => paintOverlay.classList.remove('open');
+
+      document.getElementById('btnSubmitStar').onclick = async () => {
+        if (!requireLogin()) return;
+        const btn = document.getElementById('btnSubmitStar');
+        if (btn.disabled) return;
+        const label = document.getElementById('starLabelInput').value.trim().slice(0, 40) || (state.user?.first_name || 'ستاره من');
+        // Export tiny 180x180 transparent WebP/PNG clipped cleanly to the star
+        const out = document.createElement('canvas');
+        out.width = 180; out.height = 180;
+        const oCtx = out.getContext('2d');
+        oCtx.drawImage(sCanvas, 0, 0, 180, 180);
+        let imgUrl = out.toDataURL('image/webp', 0.72);
+        if (!imgUrl.startsWith('data:image/webp')) imgUrl = out.toDataURL('image/png');
+
+        btn.disabled = true;
+        btn.textContent = '⏳ در حال ثبت...';
+        try {
+          const res = await fetch(`${EVENTS_API_URL}?action=sky_star_submit`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ image_data: imgUrl, display_label: label }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            toast(data.error || 'خطا در ثبت ستاره');
+            return;
+          }
+          myStar = data.star;
+          skyStars.push(myStar);
+          renderStars();
+          paintOverlay.classList.remove('open');
+          toast('ستاره‌ت در آسمون ثبت شد ✨');
+          openSpotlight(myStar, null);
+        } catch (_) {
+          toast('خطا در اتصال به سرور');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ثبت در آسمون ✨';
+        }
+      };
+    })();
   </script>
+
 </body>
 </html>
