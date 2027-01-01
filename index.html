@@ -1882,11 +1882,7 @@
           <label for="fDate" id="lblGDate">Date (Gregorian) *</label>
           <input id="fDate" type="date" />
         </div>
-        <!-- Birthday-only optional Telegram handle -->
-        <div class="field hidden" id="wrapTgId">
-          <label for="fTgId">آیدی تلگرام شخص (اختیاری)</label>
-          <input id="fTgId" type="text" dir="ltr" placeholder="@username" maxlength="64" />
-        </div>
+        <!-- Telegram ID input removed for privacy -->
         <!-- Event-only fields -->
         <div class="field-row" id="wrapEventExtras">
           <div class="field">
@@ -1949,7 +1945,7 @@
     <div class="sky-viewport" id="skyViewport">
       <div class="sky-world" id="skyWorld">
         <div class="sky-center-quote">
-          <div class="q-main">تو آسمون پر ستاره<br/>تو میدرخشی</div>
+          <div class="q-main">تو یه آسمون پرستاره<br/>تو میدرخشی!</div>
           <div class="q-sub">روی هر ستاره بزن یا زوم کن ✨</div>
         </div>
       </div>
@@ -2176,7 +2172,7 @@
       const lbl = document.getElementById('authStatusLabel');
       const btn = document.getElementById('btnAuthAction');
       if (state.user) {
-        lbl.textContent = `وارد شده: ${state.user.first_name}${state.user.username ? ' (@' + state.user.username + ')' : ''}`;
+        lbl.textContent = `وارد شده: ${state.user.first_name}`;
         btn.textContent = 'خروج';
       } else {
         lbl.textContent = 'حساب تلگرام: وارد نشده';
@@ -3632,7 +3628,8 @@
       document.getElementById('lblTitle').textContent = isBday ? 'نام شخص *' : 'عنوان *';
       document.getElementById('fTitle').placeholder = isBday ? 'مثلاً: سارا محمدی' : 'مثلاً: شب‌نشینی جمعی';
 
-      document.getElementById('wrapTgId').classList.toggle('hidden', !isBday);
+      const _tgWrap = document.getElementById('wrapTgId');
+      if (_tgWrap) _tgWrap.classList.add('hidden');
       document.getElementById('wrapEventExtras').classList.toggle('hidden', isBday);
       document.getElementById('wrapLink').classList.toggle('hidden', isBday);
       document.getElementById('fYearly').checked = isBday;
@@ -3666,7 +3663,8 @@
       document.getElementById('fTime').value = ev.event_time ? String(ev.event_time).slice(0, 5) : '';
       document.getElementById('fYearly').checked = Boolean(ev.is_yearly);
       document.getElementById('fLink').value = isBday ? '' : (ev.source_link || '');
-      document.getElementById('fTgId').value = isBday && ev.source_link ? String(ev.source_link).replace(/^https?:\/\/t\.me\//i, '@') : '';
+      const _tgInp = document.getElementById('fTgId');
+      if (_tgInp) _tgInp.value = '';
       document.getElementById('fDesc').value = ev.description || '';
       const p = parseISO(ev.event_date);
       const j = toJalali(p.gy, p.gm, p.gd);
@@ -3734,7 +3732,6 @@
 
       const rawTitle = document.getElementById('fTitle').value.trim();
       const title = isBday ? (rawTitle.startsWith('تولد') ? rawTitle : `تولد ${rawTitle}`) : rawTitle;
-      const tgHandle = document.getElementById('fTgId').value.trim().replace(/^@/, '');
       const desc = document.getElementById('fDesc').value.trim();
       const payload = {
         title,
@@ -3742,10 +3739,8 @@
         event_time: isBday ? null : (document.getElementById('fTime').value || null),
         category: cat,
         is_yearly: isBday ? true : document.getElementById('fYearly').checked,
-        source_link: isBday ? (tgHandle ? `https://t.me/${tgHandle}` : null) : (document.getElementById('fLink').value.trim() || null),
-        description: isBday
-          ? ([tgHandle ? `@${tgHandle}` : '', desc].filter(Boolean).join(' — ') || null)
-          : (desc || null),
+        source_link: isBday ? null : (document.getElementById('fLink').value.trim() || null),
+        description: desc || null,
       };
 
       // Personal event — stored strictly locally on user's device!
@@ -4141,14 +4136,20 @@
         renderStars();
       }
 
-      document.getElementById('btnOpenChristmasSky').onclick = () => {
+      document.getElementById('btnOpenChristmasSky').onclick = async () => {
         ensureAmbient();
+        await loadSkyStars();
+        // 1) Paint their star FIRST if they haven't created one yet!
+        const doneLocal = (() => { try { return Boolean(localStorage.getItem('cc_my_star_done')); } catch (_) { return false; } })();
+        if (!myStar && !doneLocal) {
+          paintOverlay.classList.add('open');
+          return;
+        }
         overlay.classList.add('open');
         const vw = viewport.clientWidth || window.innerWidth || 400;
         scale = Math.max(0.65, Math.min(1, vw / 640));
         panX = 0; panY = 0;
         applySkyTransform();
-        loadSkyStars();
       };
       document.getElementById('btnCloseSky').onclick = () => overlay.classList.remove('open');
       document.getElementById('btnCloseSpotlight').onclick = () => {
@@ -4198,8 +4199,9 @@
       document.getElementById('btnSkyZoomOut').onclick = () => { scale = clampScale(scale * 0.8); applySkyTransform(); };
       document.getElementById('btnSkyReset').onclick = () => { scale = Math.min(1, viewport.clientWidth / 640); panX = 0; panY = 0; applySkyTransform(); };
 
-      // ---------- Star Painter (clipped strictly inside 5-point star) ----------
+      // ---------- Star Painter (smooth, zero stray lines, clipped strictly inside 5-point star) ----------
       let sDrawing = false, sColor = '#facc15', sSize = 12, sHist = [];
+      let lastSX = null, lastSY = null;
 
       function resetStarCanvas() {
         sCtx.save();
@@ -4217,28 +4219,27 @@
 
       function starPos(e) {
         const r = sCanvas.getBoundingClientRect();
-        const t = e.touches ? e.touches[0] : e;
+        const t = (e.touches && e.touches[0]) ? e.touches[0] : e;
         return { x: (t.clientX - r.left) * (sCanvas.width / r.width), y: (t.clientY - r.top) * (sCanvas.height / r.height) };
       }
 
       function paintStarStroke(p, isStart) {
+        const fromX = (isStart || lastSX === null) ? p.x : lastSX;
+        const fromY = (isStart || lastSY === null) ? p.y : lastSY;
         sCtx.save();
         traceFiveStar(sCtx, 140, 144, 121, 52);
         sCtx.clip();
+        sCtx.beginPath();
+        sCtx.moveTo(fromX, fromY);
+        sCtx.lineTo(isStart ? p.x + 0.01 : p.x, isStart ? p.y + 0.01 : p.y);
         sCtx.strokeStyle = sColor;
         sCtx.lineWidth = sSize;
         sCtx.lineCap = 'round';
         sCtx.lineJoin = 'round';
-        if (isStart) {
-          sCtx.beginPath();
-          sCtx.moveTo(p.x, p.y);
-          sCtx.lineTo(p.x + 0.01, p.y + 0.01);
-          sCtx.stroke();
-        } else {
-          sCtx.lineTo(p.x, p.y);
-          sCtx.stroke();
-        }
+        sCtx.stroke();
         sCtx.restore();
+        lastSX = p.x;
+        lastSY = p.y;
         // Re-stroke thin golden rim so edges always look crisp
         sCtx.save();
         traceFiveStar(sCtx, 140, 144, 124, 54);
@@ -4250,17 +4251,22 @@
 
       sCanvas.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        if (sCanvas.setPointerCapture) { try { sCanvas.setPointerCapture(e.pointerId); } catch (_) {} }
         sDrawing = true;
         sHist.push(sCtx.getImageData(0, 0, sCanvas.width, sCanvas.height));
         if (sHist.length > 18) sHist.shift();
-        paintStarStroke(starPos(e), true);
+        const p = starPos(e);
+        lastSX = p.x; lastSY = p.y;
+        paintStarStroke(p, true);
       });
       sCanvas.addEventListener('pointermove', (e) => {
         if (!sDrawing) return;
         e.preventDefault();
         paintStarStroke(starPos(e), false);
       });
-      window.addEventListener('pointerup', () => { sDrawing = false; });
+      function stopStarDraw() { sDrawing = false; lastSX = null; lastSY = null; }
+      window.addEventListener('pointerup', stopStarDraw);
+      window.addEventListener('pointercancel', stopStarDraw);
 
       document.getElementById('starBrushSize').oninput = (e) => { sSize = Number(e.target.value) || 12; };
       document.getElementById('btnStarUndo').onclick = () => { if (sHist.length) sCtx.putImageData(sHist.pop(), 0, 0); };
@@ -4315,9 +4321,16 @@
             return;
           }
           myStar = data.star;
+          try { localStorage.setItem('cc_my_star_done', '1'); } catch (_) {}
           skyStars.push(myStar);
           renderStars();
           paintOverlay.classList.remove('open');
+          // Now reveal the full starry sky after they painted their star!
+          overlay.classList.add('open');
+          const vw = viewport.clientWidth || window.innerWidth || 400;
+          scale = Math.max(0.65, Math.min(1, vw / 640));
+          panX = 0; panY = 0;
+          applySkyTransform();
           toast('ستاره‌ت در آسمون ثبت شد ✨');
           openSpotlight(myStar, null);
         } catch (_) {
